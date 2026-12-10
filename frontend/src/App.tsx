@@ -4,6 +4,9 @@ import { AuthProvider } from './context/AuthContext';
 import { FinanceProvider } from './context/FinanceContext';
 import { ProtectedRoute, PublicAuthRoute, AdminRoute } from './components/Auth/ProtectedRoute';
 
+import { LandingPage } from './pages/LandingPage';
+import { PrivacyPage } from './pages/PrivacyPage';
+import { TermsPage } from './pages/TermsPage';
 import { Login } from './pages/Auth/Login';
 import { Register } from './pages/Auth/Register';
 import { ForgotPassword } from './pages/Auth/ForgotPassword';
@@ -22,12 +25,25 @@ export const App: React.FC = () => {
       <AuthProvider>
         <FinanceProvider>
           <Routes>
+            {/* Public Marketing & Legal Routes */}
+            <Route path="/" element={<LandingPage />} />
+            <Route path="/privacy" element={<PrivacyPage />} />
+            <Route path="/terms" element={<TermsPage />} />
+
             {/* Public Auth Routes */}
             <Route
               path="/login"
               element={
                 <PublicAuthRoute>
                   <Login />
+                </PublicAuthRoute>
+              }
+            />
+            <Route
+              path="/signup"
+              element={
+                <PublicAuthRoute>
+                  <Register />
                 </PublicAuthRoute>
               }
             />
@@ -48,7 +64,7 @@ export const App: React.FC = () => {
               }
             />
 
-            {/* Protected SaaS Application Routes */}
+            {/* Protected Authenticated Application Routes */}
             <Route
               path="/dashboard"
               element={
@@ -154,9 +170,8 @@ export const App: React.FC = () => {
               }
             />
 
-            {/* Root and Catch-All Redirects */}
-            <Route path="/" element={<Navigate to="/dashboard" replace />} />
-            <Route path="*" element={<Navigate to="/dashboard" replace />} />
+            {/* Catch-All Redirect */}
+            <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </FinanceProvider>
       </AuthProvider>
