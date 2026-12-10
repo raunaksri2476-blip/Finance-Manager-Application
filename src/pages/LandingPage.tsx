@@ -9,12 +9,6 @@ import {
   useSpring
 } from 'framer-motion';
 import {
-  ArrowLeftRight,
-  Wallet,
-  PieChart,
-  Target,
-  BarChart2,
-  LayoutGrid,
   ShieldCheck,
   Lock,
   Layers,
@@ -27,87 +21,19 @@ import {
 } from 'lucide-react';
 import { VynqroLogoMark } from '../components/Layout/Sidebar';
 import { HeroArcVisual } from '../components/Landing/HeroArcVisual';
+import { PinnedDashboardShowcase } from '../components/Landing/PinnedDashboardShowcase';
+import { HorizontalFeaturesSection } from '../components/Landing/HorizontalFeaturesSection';
+import { FinancialStorySection } from '../components/Landing/FinancialStorySection';
+import { HowItWorksTimeline } from '../components/Landing/HowItWorksTimeline';
 import { DashboardPreviewFrame } from '../components/Landing/DashboardPreviewFrame';
 import { BookDemoModal } from '../components/Landing/BookDemoModal';
 
 const EASE_OUT: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
-const FEATURES = [
-  {
-    icon: ArrowLeftRight,
-    tag: 'LEDGER',
-    title: 'Smart Expense Tracking',
-    description:
-      'Log daily inflows and outflows with automatic account balance updates, category tags, search, and date filtering.',
-    span: 'lg:col-span-2',
-    accent: '#E06C75'
-  },
-  {
-    icon: Wallet,
-    tag: 'ACCOUNTS',
-    title: 'Account Management',
-    description:
-      'Track savings, checking, credit cards, cash wallets, and investment accounts in Indian Rupees (₹) from one place.',
-    span: 'lg:col-span-1',
-    accent: '#8B85B8'
-  },
-  {
-    icon: PieChart,
-    tag: 'LIMITS',
-    title: 'Budget Planning',
-    description:
-      'Set monthly category budgets and monitor utilisation with clear healthy, warning, and exceeded thresholds.',
-    span: 'lg:col-span-1',
-    accent: '#34D399'
-  },
-  {
-    icon: Target,
-    tag: 'MILESTONES',
-    title: 'Savings Goals',
-    description:
-      'Create personal financial targets with deadlines, record deposits toward each goal, and watch completion progress update.',
-    span: 'lg:col-span-2',
-    accent: '#8B85B8'
-  },
-  {
-    icon: BarChart2,
-    tag: 'INSIGHTS',
-    title: 'Wealth Analytics',
-    description:
-      'Explore net worth trajectories, asset distribution donuts, and cashflow performance across selectable timeframes.',
-    span: 'lg:col-span-2',
-    accent: '#94A3B8'
-  },
-  {
-    icon: LayoutGrid,
-    tag: 'SUMMARY',
-    title: 'Financial Overview',
-    description:
-      'Review net worth, sortable portfolio holdings, recent transactions, and budgets in a distraction-free workspace.',
-    span: 'lg:col-span-1',
-    accent: '#34D399'
-  }
-];
-
-const STEPS = [
-  {
-    num: '01',
-    title: 'Create your account.',
-    description:
-      'Register in moments and move through the guided first-login setup wizard to configure your profile and default currency.'
-  },
-  {
-    num: '02',
-    title: 'Organise your finances.',
-    description:
-      'Add your bank, savings, cash, credit, or investment accounts, define monthly category budgets, and set personal savings goals.'
-  },
-  {
-    num: '03',
-    title: 'Track and understand your wealth.',
-    description:
-      'Record transactions to keep balances automatically in sync, inspect wealth trends by timeframe, and export spending reports.'
-  }
+const HERO_LINES: Array<{ words: string[]; accent?: boolean }> = [
+  { words: ['Your', 'Money.'] },
+  { words: ['Your', 'Vision.'] },
+  { words: ['Your', 'Future.'], accent: true }
 ];
 
 const SECURITY_CONTROLS = [
@@ -172,26 +98,26 @@ export const LandingPage: React.FC = () => {
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
   const [activeNav, setActiveNav] = useState<string>('home');
 
-  const showcaseRef = useRef<HTMLDivElement>(null);
-  const howItWorksRef = useRef<HTMLElement>(null);
+  const heroRef = useRef<HTMLElement>(null);
+  const finalCtaRef = useRef<HTMLElement>(null);
 
-  // Subtle GPU-composited parallax depth for the dashboard showcase
-  const { scrollYProgress: showcaseProgress } = useScroll({
-    target: showcaseRef,
-    offset: ['start end', 'end start']
+  // Subtle background depth parallax on Hero as visitor scrolls down
+  const { scrollYProgress: heroScroll } = useScroll({
+    target: heroRef,
+    offset: ['start start', 'end start']
   });
-  const showcaseParallaxY = useTransform(showcaseProgress, [0, 1], [10, -10]);
+  const heroArcY = useTransform(heroScroll, [0, 1], [0, 48]);
+  const heroArcScale = useTransform(heroScroll, [0, 1], [1, 1.06]);
+  const heroTextY = useTransform(heroScroll, [0, 1], [0, -28]);
 
-  // Scroll-driven timeline progress line across the 3 "How It Works" steps
-  const { scrollYProgress: timelineRaw } = useScroll({
-    target: howItWorksRef,
-    offset: ['start 0.82', 'center 0.52']
+  // Slowly expanding violet ambient light on Final CTA arrival
+  const { scrollYProgress: ctaScroll } = useScroll({
+    target: finalCtaRef,
+    offset: ['start 0.92', 'center 0.55']
   });
-  const timelineScaleX = useSpring(timelineRaw, {
-    stiffness: 140,
-    damping: 26,
-    restDelta: 0.001
-  });
+  const ctaGlowSmooth = useSpring(ctaScroll, { stiffness: 90, damping: 24, restDelta: 0.001 });
+  const ctaGlowScale = useTransform(ctaGlowSmooth, [0, 1], [0.72, 1.15]);
+  const ctaGlowOpacity = useTransform(ctaGlowSmooth, [0, 1], [0.16, 0.58]);
 
   const scrollToSection = (sectionId: string) => {
     setActiveNav(sectionId);
@@ -207,17 +133,19 @@ export const LandingPage: React.FC = () => {
   };
 
   const revealVariants = {
-    hidden: prefersReducedMotion ? { opacity: 1, y: 0 } : { opacity: 0, y: 20 },
+    hidden: prefersReducedMotion ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 },
     visible: (delay = 0) => ({
       opacity: 1,
       y: 0,
       transition: {
-        duration: prefersReducedMotion ? 0 : 0.55,
+        duration: prefersReducedMotion ? 0 : 0.5,
         delay: prefersReducedMotion ? 0 : delay,
         ease: EASE_OUT
       }
     })
   };
+
+  let wordIndex = 0;
 
   return (
     <div id="home" className="min-h-screen bg-[#060709] text-[#F4F5F7] font-sans antialiased overflow-x-clip">
@@ -238,7 +166,7 @@ export const LandingPage: React.FC = () => {
             </span>
           </button>
 
-          {/* Center: Minimal Navigation Links */}
+          {/* Center: Navigation Links */}
           <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-1 text-[12.5px]">
             {[
               { id: 'home', label: 'Home' },
@@ -358,59 +286,79 @@ export const LandingPage: React.FC = () => {
       </header>
 
       <main>
-        {/* 2. HERO SECTION + GLOWING CURVED HORIZON ARC + LARGE DASHBOARD SHOWCASE */}
-        <section className="relative pt-14 sm:pt-20 pb-20 sm:pb-28 px-4 sm:px-6 lg:px-8">
+        {/* 2. HERO — CINEMATIC OPENING SEQUENCE */}
+        <section
+          ref={heroRef}
+          className="relative pt-14 sm:pt-20 pb-4 sm:pb-6 px-4 sm:px-6 lg:px-8"
+        >
+          {/* Slowly expanding ambient violet light behind hero */}
+          <motion.div
+            initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.78 }}
+            animate={{ opacity: 0.7, scale: 1 }}
+            transition={{ duration: prefersReducedMotion ? 0 : 1.35, ease: EASE_OUT }}
+            className="absolute left-1/2 -translate-x-1/2 top-8 w-[640px] max-w-[90vw] h-[340px] rounded-full blur-[95px] pointer-events-none will-change-transform"
+            style={{
+              background:
+                'radial-gradient(ellipse at 50% 45%, rgba(120,112,181,0.34) 0%, rgba(76,70,130,0.12) 50%, rgba(6,7,9,0) 75%)'
+            }}
+            aria-hidden="true"
+          />
+
           <div className="max-w-6xl mx-auto">
-            {/* Hero Typography Stack */}
-            <div className="max-w-3xl mx-auto text-center space-y-6 relative z-20">
+            {/* Hero Wordmark & Word-by-Word Masked Headline */}
+            <motion.div
+              style={prefersReducedMotion ? undefined : { y: heroTextY }}
+              className="max-w-3xl mx-auto text-center space-y-6 relative z-20 will-change-transform"
+            >
               <motion.div
-                initial="hidden"
-                animate="visible"
-                custom={0}
-                variants={revealVariants}
+                initial={prefersReducedMotion ? false : { opacity: 0, y: 10, letterSpacing: '0.18em' }}
+                animate={{ opacity: 1, y: 0, letterSpacing: '0.02em' }}
+                transition={{ duration: prefersReducedMotion ? 0 : 0.65, ease: EASE_OUT }}
                 className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-[#101218] border border-[#232734] text-[11px] text-[#A1A7B3]"
               >
-                <span className="px-2 py-0.5 rounded-full bg-[#7870B5]/25 border border-[#8B85B8]/40 text-[#CBC7E8] text-[10px] font-medium">
+                <span className="px-2 py-0.5 rounded-full bg-[#7870B5]/25 border border-[#8B85B8]/40 text-[#CBC7E8] text-[10px] font-medium tracking-[0.1em]">
                   VYNQRO
                 </span>
                 <span>Personal Wealth Management</span>
                 <ArrowRight className="w-3 h-3 text-[#6E7480]" />
               </motion.div>
 
-              <h1 className="text-4xl sm:text-6xl lg:text-[64px] font-medium tracking-[-0.04em] leading-[1.04] text-[#F4F5F7]">
-                <motion.span
-                  initial="hidden"
-                  animate="visible"
-                  custom={0.05}
-                  variants={revealVariants}
-                  className="block"
-                >
-                  Your Money.
-                </motion.span>
-                <motion.span
-                  initial="hidden"
-                  animate="visible"
-                  custom={0.13}
-                  variants={revealVariants}
-                  className="block"
-                >
-                  Your Vision.
-                </motion.span>
-                <motion.span
-                  initial="hidden"
-                  animate="visible"
-                  custom={0.21}
-                  variants={revealVariants}
-                  className="block text-[#A8A3C9]"
-                >
-                  Your Future.
-                </motion.span>
+              <h1 className="text-4xl sm:text-6xl lg:text-[66px] font-medium tracking-[-0.04em] leading-[1.05] text-[#F4F5F7]">
+                {HERO_LINES.map((line, lineIdx) => (
+                  <span
+                    key={lineIdx}
+                    className={`block ${line.accent ? 'text-[#A8A3C9]' : ''}`}
+                  >
+                    {line.words.map((word) => {
+                      const idx = wordIndex++;
+                      return (
+                        <span
+                          key={`${lineIdx}-${word}`}
+                          className="inline-block overflow-hidden align-bottom mr-[0.22em] last:mr-0 pb-[0.06em]"
+                        >
+                          <motion.span
+                            initial={prefersReducedMotion ? false : { y: '105%', opacity: 0 }}
+                            animate={{ y: '0%', opacity: 1 }}
+                            transition={{
+                              duration: prefersReducedMotion ? 0 : 0.58,
+                              delay: prefersReducedMotion ? 0 : 0.1 + idx * 0.065,
+                              ease: EASE_OUT
+                            }}
+                            className="inline-block will-change-transform"
+                          >
+                            {word}
+                          </motion.span>
+                        </span>
+                      );
+                    })}
+                  </span>
+                ))}
               </h1>
 
               <motion.p
                 initial="hidden"
                 animate="visible"
-                custom={0.28}
+                custom={0.45}
                 variants={revealVariants}
                 className="text-sm sm:text-base text-[#8E95A2] leading-relaxed max-w-xl mx-auto"
               >
@@ -422,7 +370,7 @@ export const LandingPage: React.FC = () => {
                 <motion.div
                   initial="hidden"
                   animate="visible"
-                  custom={0.34}
+                  custom={0.52}
                   variants={revealVariants}
                 >
                   <Link
@@ -437,7 +385,7 @@ export const LandingPage: React.FC = () => {
                 <motion.div
                   initial="hidden"
                   animate="visible"
-                  custom={0.41}
+                  custom={0.6}
                   variants={revealVariants}
                 >
                   <button
@@ -450,188 +398,38 @@ export const LandingPage: React.FC = () => {
                   </button>
                 </motion.div>
               </div>
-            </div>
+            </motion.div>
 
-            {/* Luminous Curved Horizon Arc directly beneath the Hero CTA */}
-            <div className="mt-4 sm:mt-6 relative z-10">
+            {/* Large Curved Light Ring with Subtle Scroll Parallax Depth */}
+            <motion.div
+              style={prefersReducedMotion ? undefined : { y: heroArcY, scale: heroArcScale }}
+              className="mt-5 sm:mt-8 relative z-10 will-change-transform"
+            >
               <HeroArcVisual />
-            </div>
-
-            {/* Large Prominent Product Dashboard Showcase rising seamlessly over the arc */}
-            <div
-              ref={showcaseRef}
-              id="showcase"
-              className="relative z-20 -mt-16 sm:-mt-24 md:-mt-28 max-w-5xl mx-auto scroll-mt-24"
-            >
-              <motion.div
-                style={{ y: prefersReducedMotion ? 0 : showcaseParallaxY }}
-                initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.97, y: 20 }}
-                whileInView={{ opacity: 1, scale: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.12 }}
-                transition={{ duration: prefersReducedMotion ? 0 : 0.6, delay: 0.12, ease: EASE_OUT }}
-                className="will-change-transform"
-              >
-                <DashboardPreviewFrame interactive={true} />
-              </motion.div>
-            </div>
-          </div>
-        </section>
-
-        {/* 3. FEATURES BENTO GRID (RedSun-inspired refined dark bento architecture) */}
-        <section
-          id="features"
-          className="py-24 sm:py-32 px-4 sm:px-6 lg:px-8 border-t border-[#161922] scroll-mt-16"
-        >
-          <div className="max-w-6xl mx-auto space-y-14">
-            <motion.div
-              initial="hidden"
-              whileInView="visible"
-              viewport={{ once: true, amount: 0.25 }}
-              variants={revealVariants}
-              className="max-w-2xl mx-auto text-center space-y-3"
-            >
-              <div className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#8B85B8]">
-                Powerful Capabilities
-              </div>
-              <h2 className="text-3xl sm:text-4xl font-medium tracking-[-0.03em] text-[#F4F5F7]">
-                Built for clarity across every rupee.
-              </h2>
-              <p className="text-sm text-[#8E95A2] leading-relaxed">
-                Six integrated modules working together to give you complete visibility into your
-                personal finances.
-              </p>
             </motion.div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {FEATURES.map((feat, idx) => {
-                const FeatIcon = feat.icon;
-                return (
-                  <motion.div
-                    key={feat.title}
-                    initial="hidden"
-                    whileInView="visible"
-                    whileHover={prefersReducedMotion ? undefined : { y: -3 }}
-                    viewport={{ once: true, amount: 0.15 }}
-                    custom={idx * 0.055}
-                    variants={revealVariants}
-                    transition={{ duration: 0.22, ease: EASE_OUT }}
-                    className={`${feat.span} group relative bg-[#0B0D11] border border-[#1E212B] hover:border-[#2E3342] rounded-2xl p-6 sm:p-7 flex flex-col justify-between gap-6 transition-colors duration-200 overflow-hidden will-change-transform`}
-                  >
-                    {/* Subtle top-edge highlight on hover */}
-                    <div
-                      className="absolute inset-x-0 top-0 h-px opacity-0 group-hover:opacity-100 transition-opacity duration-200"
-                      style={{
-                        background: `linear-gradient(90deg, transparent 0%, ${feat.accent}88 50%, transparent 100%)`
-                      }}
-                      aria-hidden="true"
-                    />
-
-                    <div className="flex items-center justify-between">
-                      <div className="w-10 h-10 rounded-xl bg-[#13161E] border border-[#232734] flex items-center justify-center text-[#D1D5DB] group-hover:border-[#343A4C] group-hover:text-white transition-all duration-200">
-                        <FeatIcon
-                          className="w-[18px] h-[18px] transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-3"
-                          strokeWidth={1.7}
-                        />
-                      </div>
-                      <span className="text-[10px] font-mono tracking-[0.12em] text-[#646A76] uppercase">
-                        {feat.tag}
-                      </span>
-                    </div>
-
-                    <div className="space-y-2">
-                      <h3 className="text-[17px] font-medium text-[#F4F5F7] tracking-[-0.015em]">
-                        {feat.title}
-                      </h3>
-                      <p className="text-[13.5px] text-[#8E95A2] leading-relaxed max-w-lg">
-                        {feat.description}
-                      </p>
-                    </div>
-                  </motion.div>
-                );
-              })}
-            </div>
           </div>
         </section>
 
-        {/* 4. HOW IT WORKS (Spacious 3-step editorial cadence with scroll-animated timeline) */}
-        <section
-          ref={howItWorksRef}
-          id="how-it-works"
-          className="py-24 sm:py-32 px-4 sm:px-6 lg:px-8 bg-[#08090D] border-t border-[#161922] scroll-mt-16"
-        >
-          <div className="max-w-6xl mx-auto space-y-12">
-            <motion.div
-              initial="hidden"
-              whileInView="visible"
-              viewport={{ once: true, amount: 0.25 }}
-              variants={revealVariants}
-              className="flex flex-col md:flex-row md:items-end justify-between gap-4"
-            >
-              <div className="max-w-xl space-y-3">
-                <div className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#8B85B8]">
-                  How It Works
-                </div>
-                <h2 className="text-3xl sm:text-4xl font-medium tracking-[-0.03em] text-[#F4F5F7]">
-                  From scattered accounts to structured clarity.
-                </h2>
-              </div>
-              <p className="text-sm text-[#8E95A2] max-w-sm leading-relaxed">
-                Three calm steps to set up your personal wealth workspace and stay on top of every
-                category.
-              </p>
-            </motion.div>
+        {/* 3. PINNED DASHBOARD SHOWCASE — SCROLL STORYTELLING */}
+        <div className="-mt-12 sm:-mt-20 relative z-20">
+          <PinnedDashboardShowcase />
+        </div>
 
-            {/* Scroll-driven horizontal connecting timeline */}
-            <div className="relative">
-              <div
-                className="hidden md:block relative h-[2px] mb-5 rounded-full bg-[#1B1E28] overflow-hidden"
-                aria-hidden="true"
-              >
-                <motion.div
-                  className="absolute inset-0 origin-left bg-gradient-to-r from-[#5D568E] via-[#A8A3C9] to-[#E5E7EB] will-change-transform"
-                  style={{ scaleX: prefersReducedMotion ? 1 : timelineScaleX }}
-                />
-              </div>
+        {/* 4. HORIZONTAL FEATURES STORYTELLING (Desktop horizontal rail, mobile vertical) */}
+        <HorizontalFeaturesSection />
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-px bg-[#1B1E28] border border-[#1E212B] rounded-2xl overflow-hidden">
-                {STEPS.map((step, idx) => (
-                  <motion.div
-                    key={step.num}
-                    initial="hidden"
-                    whileInView="visible"
-                    viewport={{ once: true, amount: 0.2 }}
-                    custom={idx * 0.1}
-                    variants={revealVariants}
-                    className="bg-[#0B0D11] p-7 sm:p-8 flex flex-col justify-between gap-8"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="text-[13px] font-mono font-medium text-[#A8A3C9] px-2.5 py-1 rounded-lg bg-[#141720] border border-[#242836]">
-                        {step.num}
-                      </span>
-                      <span className="h-px flex-1 ml-4 bg-[#1B1E28]" aria-hidden="true" />
-                    </div>
-                    <div className="space-y-2.5">
-                      <h3 className="text-[18px] font-medium text-[#F4F5F7] tracking-[-0.015em]">
-                        {step.title}
-                      </h3>
-                      <p className="text-[13.5px] text-[#8E95A2] leading-relaxed">
-                        {step.description}
-                      </p>
-                    </div>
-                  </motion.div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
+        {/* 5. FINANCIAL STORYTELLING — SCROLL-DRAWN GRAPH + ILLUSTRATIVE COUNT-UP */}
+        <FinancialStorySection />
 
-        {/* 5. SECURITY & PRIVACY (RedSun editorial split with luminous concentric shield emblem) */}
+        {/* 6. HOW IT WORKS — SCROLL-ANIMATED 3-STEP TIMELINE */}
+        <HowItWorksTimeline />
+
+        {/* 7. SECURITY & PRIVACY */}
         <section
           id="security"
           className="py-24 sm:py-32 px-4 sm:px-6 lg:px-8 border-t border-[#161922] scroll-mt-16"
         >
           <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-            {/* Left Column: Honest, verified controls */}
             <motion.div
               initial="hidden"
               whileInView="visible"
@@ -686,18 +484,21 @@ export const LandingPage: React.FC = () => {
               </div>
             </motion.div>
 
-            {/* Right Column: Concentric Luminous Shield Card (RedSun 00:10-00:11 inspired) */}
+            {/* Right Column: Viewport-triggered Concentric Shield Illustration */}
             <motion.div
               initial="hidden"
               whileInView="visible"
-              viewport={{ once: true, amount: 0.2 }}
-              custom={0.1}
+              viewport={{ once: true, amount: 0.25 }}
+              custom={0.08}
               variants={revealVariants}
               className="lg:col-span-5"
             >
               <div className="relative bg-[#0B0D11] border border-[#1E212B] rounded-3xl p-8 overflow-hidden min-h-[340px] flex flex-col justify-between">
-                {/* Ambient concentric violet-slate rings */}
-                <div
+                <motion.div
+                  initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.88 }}
+                  whileInView={{ opacity: 1, scale: 1 }}
+                  viewport={{ once: true, amount: 0.35 }}
+                  transition={{ duration: prefersReducedMotion ? 0 : 0.65, ease: EASE_OUT }}
                   className="absolute -right-14 -bottom-14 w-72 h-72 rounded-full border border-[#8B85B8]/25 pointer-events-none"
                   style={{
                     background:
@@ -705,16 +506,24 @@ export const LandingPage: React.FC = () => {
                   }}
                   aria-hidden="true"
                 />
-                <div
+                <motion.div
+                  initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.88 }}
+                  whileInView={{ opacity: 1, scale: 1 }}
+                  viewport={{ once: true, amount: 0.35 }}
+                  transition={{ duration: prefersReducedMotion ? 0 : 0.55, delay: 0.08, ease: EASE_OUT }}
                   className="absolute -right-6 -bottom-6 w-52 h-52 rounded-full border border-[#8B85B8]/35 pointer-events-none"
                   aria-hidden="true"
                 />
-                <div
+                <motion.div
+                  initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.9 }}
+                  whileInView={{ opacity: 1, scale: 1 }}
+                  viewport={{ once: true, amount: 0.35 }}
+                  transition={{ duration: prefersReducedMotion ? 0 : 0.5, delay: 0.16, ease: EASE_OUT }}
                   className="absolute right-3 bottom-3 w-32 h-32 rounded-full border border-[#CBC7E8]/40 bg-[#12141C] flex items-center justify-center pointer-events-none shadow-2xl"
                   aria-hidden="true"
                 >
                   <ShieldCheck className="w-12 h-12 text-[#E5E7EB]" strokeWidth={1.4} />
-                </div>
+                </motion.div>
 
                 <div className="relative z-10 space-y-3 max-w-xs">
                   <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#141720] border border-[#242836] text-[10.5px] font-medium text-[#A1A7B3]">
@@ -744,7 +553,7 @@ export const LandingPage: React.FC = () => {
           </div>
         </section>
 
-        {/* 6. FAQ ACCORDION SECTION */}
+        {/* 8. FAQ ACCORDION */}
         <section
           id="faq"
           className="py-24 sm:py-28 px-4 sm:px-6 lg:px-8 bg-[#08090D] border-t border-[#161922] scroll-mt-16"
@@ -806,8 +615,11 @@ export const LandingPage: React.FC = () => {
           </div>
         </section>
 
-        {/* 7. FINAL CLOSING CTA CARD (RedSun 00:20-00:22 split closing banner style) */}
-        <section className="py-24 px-4 sm:px-6 lg:px-8 border-t border-[#161922]">
+        {/* 9. FINAL CTA — CINEMATIC FINISH */}
+        <section
+          ref={finalCtaRef}
+          className="py-24 px-4 sm:px-6 lg:px-8 border-t border-[#161922]"
+        >
           <motion.div
             initial="hidden"
             whileInView="visible"
@@ -815,36 +627,35 @@ export const LandingPage: React.FC = () => {
             variants={revealVariants}
             className="max-w-6xl mx-auto relative bg-[#0B0D11] border border-[#222531] rounded-3xl overflow-hidden"
           >
-            {/* Slowly animated ambient muted-violet horizon glow at bottom-left */}
+            {/* Scroll-expanding ambient violet light */}
             <motion.div
-              animate={
+              style={
                 prefersReducedMotion
                   ? { opacity: 0.4, scale: 1 }
-                  : { opacity: [0.3, 0.55, 0.34], scale: [0.96, 1.06, 0.98] }
+                  : { scale: ctaGlowScale, opacity: ctaGlowOpacity }
               }
-              transition={
-                prefersReducedMotion
-                  ? { duration: 0 }
-                  : { duration: 9, repeat: Infinity, repeatType: 'mirror', ease: 'easeInOut' }
-              }
-              className="absolute -left-24 -bottom-24 w-96 h-72 rounded-full blur-[70px] pointer-events-none will-change-transform"
-              style={{
-                background:
-                  'radial-gradient(circle, rgba(120,112,181,0.58) 0%, rgba(11,13,17,0) 70%)'
-              }}
+              className="absolute -left-24 -bottom-24 w-[460px] h-[340px] rounded-full blur-[80px] pointer-events-none will-change-transform"
               aria-hidden="true"
-            />
+            >
+              <div
+                className="w-full h-full rounded-full"
+                style={{
+                  background:
+                    'radial-gradient(circle, rgba(139,133,184,0.65) 0%, rgba(11,13,17,0) 70%)'
+                }}
+              />
+            </motion.div>
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center p-8 sm:p-12 lg:p-14 relative z-10">
               <div className="lg:col-span-5 space-y-5">
                 <div className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#8B85B8]">
                   Start Today
                 </div>
-                <h2 className="text-3xl sm:text-4xl font-medium tracking-[-0.03em] leading-[1.1] text-[#F4F5F7]">
-                  Make Every Rupee Count.
+                <h2 className="text-3xl sm:text-4xl font-medium tracking-[-0.03em] leading-[1.08] text-[#F4F5F7]">
+                  Your Financial Future Starts Here.
                 </h2>
                 <p className="text-sm text-[#8E95A2] leading-relaxed">
-                  Start building a clearer picture of your financial future with VYNQRO.
+                  Start building a clearer picture of your personal wealth with VYNQRO.
                 </p>
                 <div className="flex flex-wrap items-center gap-3 pt-2">
                   <Link
@@ -873,11 +684,10 @@ export const LandingPage: React.FC = () => {
         </section>
       </main>
 
-      {/* 8. FOOTER (Clean, multi-column, zero e-commerce clutter) */}
+      {/* 10. FOOTER */}
       <footer id="about" className="bg-[#060709] border-t border-[#161922] pt-14 pb-10 px-4 sm:px-6 lg:px-8">
         <div className="max-w-6xl mx-auto space-y-10">
           <div className="grid grid-cols-1 md:grid-cols-12 gap-8">
-            {/* Brand column */}
             <div className="md:col-span-5 space-y-3">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-lg bg-[#101218] border border-[#222531] flex items-center justify-center">
@@ -896,7 +706,6 @@ export const LandingPage: React.FC = () => {
               </p>
             </div>
 
-            {/* Links Columns */}
             <div className="md:col-span-7 grid grid-cols-2 sm:grid-cols-3 gap-8 text-xs">
               <div className="space-y-3">
                 <div className="text-[10.5px] font-medium uppercase tracking-[0.12em] text-[#646A76]">
