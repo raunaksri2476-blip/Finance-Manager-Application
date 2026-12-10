@@ -387,7 +387,7 @@ export function generateSpendingLimitReport(
 // CSV Export Utility for Spending Limit Report
 export function exportSpendingReportCSV(report: SpendingLimitReport) {
   const lines: string[] = [];
-  lines.push('FINANCE MANAGER — SPENDING LIMIT & FINANCIAL HEALTH REPORT');
+  lines.push('VYNQRO — SPENDING LIMIT & FINANCIAL HEALTH REPORT');
   lines.push(`User Name,${report.userName}`);
   lines.push(`User Email,${report.userEmail}`);
   lines.push(`Analysis Period,${report.periodLabel}`);
@@ -488,7 +488,7 @@ export function exportSpendingReportPDF(report: SpendingLimitReport) {
     <body>
       <div class="header">
         <div>
-          <div class="logo">FINANCE MANAGER</div>
+          <div class="logo">VYNQRO</div>
           <div class="sub">Spending Limit & Financial Health Analysis</div>
         </div>
         <div style="text-align: right;">
@@ -576,7 +576,7 @@ export function exportSpendingReportPDF(report: SpendingLimitReport) {
       </div>
 
       <div class="footer">
-        Generated automatically by Finance Manager on ${report.generatedAt}. This report provides analytical recommendations for financial planning.
+        Generated automatically by VYNQRO on ${report.generatedAt}. This report provides analytical recommendations for financial planning.
       </div>
 
       <script>

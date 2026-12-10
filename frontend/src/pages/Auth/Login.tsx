@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Wallet, Sparkles, ArrowRight, Lock, Mail, Eye, EyeOff, ShieldCheck } from 'lucide-react';
+import { Sparkles, ArrowRight, Lock, Mail, Eye, EyeOff, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { VynqroLogoMark } from '../../components/Layout/Sidebar';
 
 export const Login: React.FC = () => {
   const { login, loginWithGoogle, loginAsGuest } = useAuth();
@@ -71,14 +72,14 @@ export const Login: React.FC = () => {
 
         {/* Top Logo */}
         <div className="flex items-center gap-3 relative z-10">
-          <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-purple-600 via-indigo-600 to-purple-400 flex items-center justify-center shadow-lg shadow-purple-900/40">
-            <Wallet className="w-5 h-5 text-white" />
+          <div className="w-10 h-10 rounded-xl bg-[#16181E] border border-[#242832] flex items-center justify-center">
+            <VynqroLogoMark className="w-6 h-6" />
           </div>
           <div>
-            <h1 className="font-black text-lg tracking-tight text-white font-sans">
-              FINANCE <span className="text-purple-400">MANAGER</span>
+            <h1 className="font-semibold text-base tracking-[0.06em] text-[#F4F5F7] font-sans">
+              VYNQRO
             </h1>
-            <p className="text-[11px] text-zinc-400 font-medium">Take control of your money.</p>
+            <p className="text-[11px] text-[#8E95A2] font-normal">Personal Wealth Management</p>
           </div>
         </div>
 
@@ -132,7 +133,7 @@ export const Login: React.FC = () => {
 
         {/* Footer */}
         <div className="relative z-10 flex items-center justify-between text-xs text-zinc-500 font-medium border-t border-zinc-800/80 pt-4">
-          <span>© 2026 Finance Manager SaaS</span>
+          <span>© 2026 VYNQRO · Personal Wealth Management</span>
           <span className="flex items-center gap-1.5 text-purple-400 font-semibold">
             <ShieldCheck className="w-4 h-4" /> Bank-Grade Encryption
           </span>
@@ -145,7 +146,7 @@ export const Login: React.FC = () => {
           <div>
             <h2 className="text-2xl font-extrabold text-white tracking-tight">Welcome back</h2>
             <p className="text-xs text-zinc-400 mt-1">
-              Sign in to continue to your Finance Manager.
+              Sign in to continue to VYNQRO.
             </p>
           </div>
 

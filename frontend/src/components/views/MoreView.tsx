@@ -195,11 +195,11 @@ export const MoreView: React.FC<MoreViewProps> = ({
         className="w-full py-3.5 bg-rose-500/10 border border-rose-500/25 text-rose-400 font-semibold text-xs rounded-[22px] flex items-center justify-center gap-2 transition-all shadow-sm"
       >
         <LogOut className="w-4 h-4" />
-        <span>Log Out of MyBudget</span>
+        <span>Log Out of VYNQRO</span>
       </motion.button>
 
       <div className="text-center text-zinc-500 text-[11px] pt-4">
-        MyBudget Mobile • v1.0.0 (Capacitor Native Shell)
+        VYNQRO Mobile • v1.0.0 (Capacitor Native Shell)
         <br />
         Corizo UI/UX Design Course Project
       </div>

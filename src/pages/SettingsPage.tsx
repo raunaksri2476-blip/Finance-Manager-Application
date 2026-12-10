@@ -267,7 +267,7 @@ export const SettingsPage: React.FC = () => {
         {/* 5. Logout Box */}
         <div className="p-6 rounded-3xl bg-rose-950/20 border border-rose-900/40 flex items-center justify-between">
           <div>
-            <h3 className="text-sm font-bold text-rose-300">Sign Out of Finance Manager</h3>
+            <h3 className="text-sm font-bold text-rose-300">Sign Out of VYNQRO</h3>
             <p className="text-xs text-zinc-400 mt-0.5">Logout from this desktop browser session.</p>
           </div>
           <button

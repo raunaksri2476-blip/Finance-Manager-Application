@@ -47,7 +47,7 @@ app.use('/api', limiter);
 app.get('/api/health', (req, res) => {
   res.status(200).json({
     status: 'OK',
-    message: 'Finance Manager API is healthy',
+    message: 'VYNQRO API is healthy',
     timestamp: new Date(),
   });
 });

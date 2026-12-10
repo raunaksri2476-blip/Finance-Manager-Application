@@ -219,7 +219,7 @@ export const financialTips: FinancialTip[] = [
     detail: [
       'When considering a spontaneous purchase, bookmark it for 48 hours.',
       'Over 68% of impulse urges dissolve once dopamine levels return to baseline.',
-      'Check your MyBudget category bar before tapping Apple Pay.'
+      'Check your VYNQRO category bar before tapping Apple Pay.'
     ]
   },
   {
@@ -227,7 +227,7 @@ export const financialTips: FinancialTip[] = [
     title: 'Maximizing Cashback Stacking',
     readTime: '1 min read',
     category: 'Rewards & Optimization',
-    summary: 'Stack your MyBudget partner rewards with loyalty programs to earn up to 8% back on dining.',
+    summary: 'Stack your VYNQRO partner rewards with loyalty programs to earn up to 8% back on dining.',
     detail: [
       'Combine brand cashback (Nike 3%, Netflix 5%) with credit card category boosts.',
       'Deposit earned cashback directly into your High Yield Savings card.'

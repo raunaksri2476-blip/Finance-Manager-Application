@@ -278,7 +278,7 @@ export const AuthView: React.FC<AuthViewProps> = ({
             <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
           ) : (
             <>
-              <span>{authMode === 'signin' ? 'Sign In to MyBudget' : 'Create Account'}</span>
+              <span>{authMode === 'signin' ? 'Sign In to VYNQRO' : 'Create Account'}</span>
               <ArrowRight className="w-4 h-4" />
             </>
           )}

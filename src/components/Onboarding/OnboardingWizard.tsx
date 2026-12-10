@@ -204,7 +204,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ isOpen, onCl
         colorGradient: accountType === 'credit' ? 'from-rose-600 to-slate-900' : 'from-purple-600 to-slate-900',
         isPrimary: true,
         isConnected: connectionType === 'automatic',
-        syncStatus: connectionType === 'automatic' ? 'synced' : 'manual'
+        syncStatus: connectionType === 'automatic' ? 'active' : 'manual'
       });
 
       // 2. Add initial transaction
@@ -305,7 +305,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ isOpen, onCl
               <span className="text-[10px] font-extrabold uppercase tracking-wider text-purple-400">
                 First-Login Setup Wizard
               </span>
-              <h3 className="text-base font-extrabold text-white">Welcome to Finance Manager!</h3>
+              <h3 className="text-base font-extrabold text-white">Welcome to VYNQRO!</h3>
             </div>
           </div>
 

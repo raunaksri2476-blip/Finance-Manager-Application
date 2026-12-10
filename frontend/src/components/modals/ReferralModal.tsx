@@ -9,10 +9,10 @@ interface ReferralModalProps {
 
 export const ReferralModal: React.FC<ReferralModalProps> = ({ isOpen, onClose }) => {
   const [copied, setCopied] = useState(false);
-  const referralCode = 'JOSH-MYBUDGET-25';
+  const referralCode = 'VYNQRO-25';
 
   const handleCopy = () => {
-    navigator.clipboard.writeText(`https://mybudget.app/join?ref=${referralCode}`);
+    navigator.clipboard.writeText(`https://vynqro.app/join?ref=${referralCode}`);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -57,7 +57,7 @@ export const ReferralModal: React.FC<ReferralModalProps> = ({ isOpen, onClose })
                 Refer Friends, Earn $25
               </h3>
               <p className="text-zinc-400 text-xs mt-1.5 px-3 leading-relaxed">
-                Give a friend $25 when they set up their first category budget on MyBudget. You get $25 deposited straight into your Wallet!
+                Give a friend ₹500 when they set up their first category budget on VYNQRO. You get ₹500 credited straight into your account!
               </p>
             </div>
 

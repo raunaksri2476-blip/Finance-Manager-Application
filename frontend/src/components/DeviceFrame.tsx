@@ -23,7 +23,7 @@ export const DeviceFrame: React.FC<DeviceFrameProps> = ({
         <div className="w-full max-w-[430px] px-4 py-2 flex items-center justify-between text-xs text-zinc-400 bg-zinc-950/80 border-b border-zinc-900 sticky top-0 z-50">
           <div className="flex items-center gap-1.5 text-zinc-300">
             <span className="w-2 h-2 rounded-full bg-emerald-400" />
-            <span className="font-semibold">MyBudget Mobile</span>
+            <span className="font-semibold">VYNQRO Mobile</span>
           </div>
 
           <div className="flex items-center gap-2">
@@ -65,7 +65,7 @@ export const DeviceFrame: React.FC<DeviceFrameProps> = ({
           <span className="text-zinc-600">•</span>
           <span className="text-purple-400 font-semibold flex items-center gap-1">
             <ShieldCheck className="w-3.5 h-3.5" />
-            MyBudget App
+            VYNQRO App
           </span>
         </div>
 
