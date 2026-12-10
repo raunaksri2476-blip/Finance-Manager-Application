@@ -2,7 +2,6 @@ import React, { useRef, useState } from 'react';
 import {
   motion,
   useScroll,
-  useSpring,
   useMotionValueEvent,
   useReducedMotion
 } from 'framer-motion';
@@ -41,13 +40,7 @@ export const HowItWorksTimeline: React.FC = () => {
 
   const { scrollYProgress } = useScroll({
     target: sectionRef,
-    offset: ['start 0.78', 'center 0.44']
-  });
-
-  const smoothProgress = useSpring(scrollYProgress, {
-    stiffness: 120,
-    damping: 26,
-    restDelta: 0.001
+    offset: ['start 0.8', 'center 0.46']
   });
 
   useMotionValueEvent(scrollYProgress, 'change', (latest) => {
@@ -87,7 +80,7 @@ export const HowItWorksTimeline: React.FC = () => {
           >
             <motion.div
               className="absolute inset-0 origin-left bg-gradient-to-r from-[#5D568E] via-[#A8A3C9] to-[#F4F5F7] will-change-transform"
-              style={{ scaleX: prefersReducedMotion ? 1 : smoothProgress }}
+              style={{ scaleX: prefersReducedMotion ? 1 : scrollYProgress }}
             />
           </div>
 

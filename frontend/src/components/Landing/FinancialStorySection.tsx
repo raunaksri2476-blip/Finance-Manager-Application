@@ -3,7 +3,6 @@ import {
   motion,
   useScroll,
   useTransform,
-  useSpring,
   useInView,
   useReducedMotion
 } from 'framer-motion';
@@ -73,22 +72,17 @@ export const FinancialStorySection: React.FC = () => {
 
   const { scrollYProgress } = useScroll({
     target: sectionRef,
-    offset: ['start 0.78', 'center 0.42']
+    offset: ['start 0.8', 'center 0.48']
   });
 
-  const smoothProgress = useSpring(scrollYProgress, {
-    stiffness: 110,
-    damping: 26,
-    restDelta: 0.001
-  });
+  // Direct 1:1 scroll-locked progression (zero spring lag)
+  const pathLength = useTransform(scrollYProgress, [0.04, 0.85], [0, 1]);
+  const areaOpacity = useTransform(scrollYProgress, [0.3, 0.85], [0, 1]);
 
-  const pathLength = useTransform(smoothProgress, [0.05, 0.85], [0, 1]);
-  const areaOpacity = useTransform(smoothProgress, [0.35, 0.85], [0, 1]);
-
-  const pt0Opacity = useTransform(smoothProgress, MILESTONES[0].threshold, [0, 1]);
-  const pt1Opacity = useTransform(smoothProgress, MILESTONES[1].threshold, [0, 1]);
-  const pt2Opacity = useTransform(smoothProgress, MILESTONES[2].threshold, [0, 1]);
-  const pt3Opacity = useTransform(smoothProgress, MILESTONES[3].threshold, [0, 1]);
+  const pt0Opacity = useTransform(scrollYProgress, MILESTONES[0].threshold, [0, 1]);
+  const pt1Opacity = useTransform(scrollYProgress, MILESTONES[1].threshold, [0, 1]);
+  const pt2Opacity = useTransform(scrollYProgress, MILESTONES[2].threshold, [0, 1]);
+  const pt3Opacity = useTransform(scrollYProgress, MILESTONES[3].threshold, [0, 1]);
   const ptOpacities = [pt0Opacity, pt1Opacity, pt2Opacity, pt3Opacity];
 
   return (

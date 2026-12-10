@@ -5,8 +5,7 @@ import {
   useReducedMotion,
   AnimatePresence,
   useScroll,
-  useTransform,
-  useSpring
+  useTransform
 } from 'framer-motion';
 import {
   ShieldCheck,
@@ -101,23 +100,21 @@ export const LandingPage: React.FC = () => {
   const heroRef = useRef<HTMLElement>(null);
   const finalCtaRef = useRef<HTMLElement>(null);
 
-  // Subtle background depth parallax on Hero as visitor scrolls down
+  // Subtle 1:1 scroll-linked background depth on Hero (small displacement, no jitter)
   const { scrollYProgress: heroScroll } = useScroll({
     target: heroRef,
     offset: ['start start', 'end start']
   });
-  const heroArcY = useTransform(heroScroll, [0, 1], [0, 48]);
-  const heroArcScale = useTransform(heroScroll, [0, 1], [1, 1.06]);
-  const heroTextY = useTransform(heroScroll, [0, 1], [0, -28]);
+  const heroArcY = useTransform(heroScroll, [0, 1], [0, 28]);
+  const heroTextY = useTransform(heroScroll, [0, 1], [0, -16]);
 
-  // Slowly expanding violet ambient light on Final CTA arrival
+  // Direct 1:1 expanding violet ambient light on Final CTA arrival
   const { scrollYProgress: ctaScroll } = useScroll({
     target: finalCtaRef,
-    offset: ['start 0.92', 'center 0.55']
+    offset: ['start 0.9', 'center 0.55']
   });
-  const ctaGlowSmooth = useSpring(ctaScroll, { stiffness: 90, damping: 24, restDelta: 0.001 });
-  const ctaGlowScale = useTransform(ctaGlowSmooth, [0, 1], [0.72, 1.15]);
-  const ctaGlowOpacity = useTransform(ctaGlowSmooth, [0, 1], [0.16, 0.58]);
+  const ctaGlowScale = useTransform(ctaScroll, [0, 1], [0.82, 1.08]);
+  const ctaGlowOpacity = useTransform(ctaScroll, [0, 1], [0.22, 0.65]);
 
   const scrollToSection = (sectionId: string) => {
     setActiveNav(sectionId);
@@ -133,12 +130,12 @@ export const LandingPage: React.FC = () => {
   };
 
   const revealVariants = {
-    hidden: prefersReducedMotion ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 },
+    hidden: prefersReducedMotion ? { opacity: 1, y: 0 } : { opacity: 0, y: 12 },
     visible: (delay = 0) => ({
       opacity: 1,
       y: 0,
       transition: {
-        duration: prefersReducedMotion ? 0 : 0.5,
+        duration: prefersReducedMotion ? 0 : 0.4,
         delay: prefersReducedMotion ? 0 : delay,
         ease: EASE_OUT
       }
@@ -291,15 +288,15 @@ export const LandingPage: React.FC = () => {
           ref={heroRef}
           className="relative pt-14 sm:pt-20 pb-4 sm:pb-6 px-4 sm:px-6 lg:px-8"
         >
-          {/* Slowly expanding ambient violet light behind hero */}
+          {/* Pure feathered radial gradient behind hero (zero CSS filter:blur repaint cost) */}
           <motion.div
-            initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.78 }}
-            animate={{ opacity: 0.7, scale: 1 }}
-            transition={{ duration: prefersReducedMotion ? 0 : 1.35, ease: EASE_OUT }}
-            className="absolute left-1/2 -translate-x-1/2 top-8 w-[640px] max-w-[90vw] h-[340px] rounded-full blur-[95px] pointer-events-none will-change-transform"
+            initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.86 }}
+            animate={{ opacity: 0.78, scale: 1 }}
+            transition={{ duration: prefersReducedMotion ? 0 : 0.85, ease: EASE_OUT }}
+            className="absolute left-1/2 -translate-x-1/2 top-0 w-[760px] max-w-[96vw] h-[380px] pointer-events-none"
             style={{
               background:
-                'radial-gradient(ellipse at 50% 45%, rgba(120,112,181,0.34) 0%, rgba(76,70,130,0.12) 50%, rgba(6,7,9,0) 75%)'
+                'radial-gradient(ellipse 50% 48% at 50% 42%, rgba(120,112,181,0.28) 0%, rgba(76,70,130,0.10) 42%, rgba(6,7,9,0) 70%)'
             }}
             aria-hidden="true"
           />
@@ -308,12 +305,12 @@ export const LandingPage: React.FC = () => {
             {/* Hero Wordmark & Word-by-Word Masked Headline */}
             <motion.div
               style={prefersReducedMotion ? undefined : { y: heroTextY }}
-              className="max-w-3xl mx-auto text-center space-y-6 relative z-20 will-change-transform"
+              className="max-w-3xl mx-auto text-center space-y-6 relative z-20"
             >
               <motion.div
-                initial={prefersReducedMotion ? false : { opacity: 0, y: 10, letterSpacing: '0.18em' }}
-                animate={{ opacity: 1, y: 0, letterSpacing: '0.02em' }}
-                transition={{ duration: prefersReducedMotion ? 0 : 0.65, ease: EASE_OUT }}
+                initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: prefersReducedMotion ? 0 : 0.42, ease: EASE_OUT }}
                 className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-[#101218] border border-[#232734] text-[11px] text-[#A1A7B3]"
               >
                 <span className="px-2 py-0.5 rounded-full bg-[#7870B5]/25 border border-[#8B85B8]/40 text-[#CBC7E8] text-[10px] font-medium tracking-[0.1em]">
@@ -400,10 +397,10 @@ export const LandingPage: React.FC = () => {
               </div>
             </motion.div>
 
-            {/* Large Curved Light Ring with Subtle Scroll Parallax Depth */}
+            {/* Large Curved Light Ring with Subtle Scroll Depth */}
             <motion.div
-              style={prefersReducedMotion ? undefined : { y: heroArcY, scale: heroArcScale }}
-              className="mt-5 sm:mt-8 relative z-10 will-change-transform"
+              style={prefersReducedMotion ? undefined : { y: heroArcY }}
+              className="mt-5 sm:mt-8 relative z-10"
             >
               <HeroArcVisual />
             </motion.div>
@@ -592,22 +589,17 @@ export const LandingPage: React.FC = () => {
                         }`}
                       />
                     </button>
-                    <AnimatePresence initial={false}>
-                      {isOpen && (
-                        <motion.div
-                          key="faq-body"
-                          initial={prefersReducedMotion ? false : { height: 0, opacity: 0 }}
-                          animate={{ height: 'auto', opacity: 1 }}
-                          exit={prefersReducedMotion ? undefined : { height: 0, opacity: 0 }}
-                          transition={{ duration: prefersReducedMotion ? 0 : 0.26, ease: EASE_OUT }}
-                          className="overflow-hidden"
-                        >
-                          <div className="px-6 pb-5 text-[13.5px] text-[#8E95A2] leading-relaxed">
-                            {faq.answer}
-                          </div>
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
+                    <div
+                      className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${
+                        isOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+                      }`}
+                    >
+                      <div className="overflow-hidden">
+                        <div className="px-6 pb-5 text-[13.5px] text-[#8E95A2] leading-relaxed">
+                          {faq.answer}
+                        </div>
+                      </div>
+                    </div>
                   </div>
                 );
               })}
@@ -627,21 +619,21 @@ export const LandingPage: React.FC = () => {
             variants={revealVariants}
             className="max-w-6xl mx-auto relative bg-[#0B0D11] border border-[#222531] rounded-3xl overflow-hidden"
           >
-            {/* Scroll-expanding ambient violet light */}
+            {/* Pure feathered radial gradient (zero filter:blur repaint cost) */}
             <motion.div
               style={
                 prefersReducedMotion
-                  ? { opacity: 0.4, scale: 1 }
+                  ? { opacity: 0.5, scale: 1 }
                   : { scale: ctaGlowScale, opacity: ctaGlowOpacity }
               }
-              className="absolute -left-24 -bottom-24 w-[460px] h-[340px] rounded-full blur-[80px] pointer-events-none will-change-transform"
+              className="absolute -left-28 -bottom-28 w-[540px] h-[400px] pointer-events-none"
               aria-hidden="true"
             >
               <div
-                className="w-full h-full rounded-full"
+                className="w-full h-full"
                 style={{
                   background:
-                    'radial-gradient(circle, rgba(139,133,184,0.65) 0%, rgba(11,13,17,0) 70%)'
+                    'radial-gradient(ellipse 50% 50% at 50% 50%, rgba(139,133,184,0.36) 0%, rgba(102,94,160,0.12) 40%, rgba(11,13,17,0) 70%)'
                 }}
               />
             </motion.div>

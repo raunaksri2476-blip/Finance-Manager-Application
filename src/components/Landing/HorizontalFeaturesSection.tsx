@@ -1,5 +1,5 @@
-import React, { useRef } from 'react';
-import { motion, useScroll, useTransform, useSpring, useReducedMotion } from 'framer-motion';
+import React, { useEffect, useRef, useState } from 'react';
+import { motion, useScroll, useTransform, useReducedMotion } from 'framer-motion';
 import {
   Wallet,
   ArrowLeftRight,
@@ -81,27 +81,41 @@ const FEATURES = [
 const EASE_OUT: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 /**
- * Horizontal scroll-driven feature presentation on desktop (`lg:`),
- * translating vertical scroll into smooth horizontal card motion via GPU transform.
- * Automatically switches to a natural responsive grid on tablet/mobile or under reduced-motion.
+ * Horizontal scroll-driven feature presentation on desktop (`lg:`).
+ *
+ * Smoothness & Performance Refinements:
+ * - Tracks `scrollYProgress` 1:1 (no sluggish spring lag or post-scroll drift).
+ * - Measures exact pixel travel distance (`railWidth - viewportWidth`) on mount & resize
+ *   so Card 06 finishes cleanly at the right edge on every desktop screen size.
+ * - Uses pure feathered radial-gradient (zero CSS `filter: blur()` repaint cost).
+ * - Automatically renders a clean responsive grid on tablet/mobile or under reduced motion.
  */
 export const HorizontalFeaturesSection: React.FC = () => {
   const sectionRef = useRef<HTMLDivElement>(null);
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const railRef = useRef<HTMLDivElement>(null);
   const prefersReducedMotion = useReducedMotion();
+  const [maxShiftPx, setMaxShiftPx] = useState(1180);
+
+  useEffect(() => {
+    if (prefersReducedMotion) return;
+    const measure = () => {
+      if (!viewportRef.current || !railRef.current) return;
+      const overflow = railRef.current.scrollWidth - viewportRef.current.clientWidth;
+      setMaxShiftPx(Math.max(0, overflow));
+    };
+    measure();
+    window.addEventListener('resize', measure, { passive: true });
+    return () => window.removeEventListener('resize', measure);
+  }, [prefersReducedMotion]);
 
   const { scrollYProgress } = useScroll({
     target: sectionRef,
     offset: ['start start', 'end end']
   });
 
-  const smoothProgress = useSpring(scrollYProgress, {
-    stiffness: 110,
-    damping: 26,
-    restDelta: 0.001
-  });
-
-  // Translates 6 cards smoothly across the desktop viewport without horizontal page overflow
-  const trackX = useTransform(smoothProgress, [0.04, 0.94], ['0%', '-58%']);
+  // 1:1 native-scroll-locked horizontal shift in exact pixels
+  const trackX = useTransform(scrollYProgress, [0.03, 0.95], [0, -maxShiftPx]);
 
   return (
     <section
@@ -111,14 +125,14 @@ export const HorizontalFeaturesSection: React.FC = () => {
     >
       {/* DESKTOP: Scroll-scrubbed horizontal storytelling rail */}
       {!prefersReducedMotion && (
-        <div ref={sectionRef} className="hidden lg:block relative h-[260vh]">
+        <div ref={sectionRef} className="hidden lg:block relative h-[215vh]">
           <div className="sticky top-0 h-screen flex flex-col justify-center overflow-hidden">
-            {/* Subtle restrained ambient glow behind the feature track */}
+            {/* Pure feathered radial gradient (zero filter:blur cost) */}
             <div
-              className="absolute left-1/2 -translate-x-1/2 top-1/2 -translate-y-1/2 w-[700px] h-[320px] rounded-full blur-[90px] opacity-25 pointer-events-none"
+              className="absolute left-1/2 -translate-x-1/2 top-1/2 -translate-y-1/2 w-[780px] h-[360px] pointer-events-none"
               style={{
                 background:
-                  'radial-gradient(ellipse, rgba(139,133,184,0.45) 0%, rgba(6,7,9,0) 70%)'
+                  'radial-gradient(ellipse 50% 50% at 50% 50%, rgba(139,133,184,0.14) 0%, rgba(6,7,9,0) 70%)'
               }}
               aria-hidden="true"
             />
@@ -139,17 +153,21 @@ export const HorizontalFeaturesSection: React.FC = () => {
             </div>
 
             {/* Horizontal Card Rail */}
-            <div className="relative z-10 pl-[max(2rem,calc((100vw-72rem)/2+2rem))]">
+            <div
+              ref={viewportRef}
+              className="relative z-10 w-full overflow-hidden"
+            >
               <motion.div
+                ref={railRef}
                 style={{ x: trackX }}
-                className="flex gap-5 w-max pr-24 will-change-transform"
+                className="flex gap-5 w-max pl-[max(2rem,calc((100vw-72rem)/2+2rem))] pr-[max(2rem,calc((100vw-72rem)/2+2rem))] will-change-transform"
               >
                 {FEATURES.map((feat) => {
                   const FeatIcon = feat.icon;
                   return (
                     <div
                       key={feat.title}
-                      className="group relative w-[380px] xl:w-[410px] flex-shrink-0 bg-[#0B0D11] border border-[#1E212B] hover:border-[#303546] rounded-2xl p-7 flex flex-col justify-between gap-7 transition-colors duration-200 overflow-hidden"
+                      className="group relative w-[380px] xl:w-[400px] flex-shrink-0 bg-[#0B0D11] border border-[#1E212B] hover:border-[#303546] rounded-2xl p-7 flex flex-col justify-between gap-7 transition-colors duration-200 overflow-hidden"
                     >
                       <div
                         className="absolute inset-x-0 top-0 h-px opacity-50 group-hover:opacity-100 transition-opacity duration-200"
@@ -161,9 +179,9 @@ export const HorizontalFeaturesSection: React.FC = () => {
 
                       <div className="space-y-5">
                         <div className="flex items-center justify-between">
-                          <div className="w-11 h-11 rounded-xl bg-[#13161E] border border-[#232734] flex items-center justify-center text-[#E5E7EB] group-hover:border-[#383F52] transition-colors">
+                          <div className="w-11 h-11 rounded-xl bg-[#13161E] border border-[#232734] flex items-center justify-center text-[#E5E7EB] group-hover:border-[#383F52] transition-colors duration-200">
                             <FeatIcon
-                              className="w-5 h-5 transition-transform duration-200 group-hover:scale-110"
+                              className="w-5 h-5 transition-transform duration-200 group-hover:scale-105"
                               strokeWidth={1.65}
                             />
                           </div>
@@ -182,7 +200,6 @@ export const HorizontalFeaturesSection: React.FC = () => {
                         </div>
                       </div>
 
-                      {/* Minimal illustrative micro-bar visual */}
                       <div className="pt-4 border-t border-[#181B24] space-y-2.5">
                         <div className="flex items-center justify-between text-[11px] text-[#6E7480]">
                           <span>{feat.metricLabel}</span>
@@ -195,7 +212,7 @@ export const HorizontalFeaturesSection: React.FC = () => {
                               className="rounded-sm bg-[#151822] overflow-hidden h-full flex items-end"
                             >
                               <div
-                                className="w-full rounded-sm opacity-75 group-hover:opacity-100 transition-opacity"
+                                className="w-full rounded-sm opacity-75 group-hover:opacity-100 transition-opacity duration-200"
                                 style={{ height: `${h}%`, backgroundColor: feat.accent }}
                               />
                             </div>
@@ -216,7 +233,7 @@ export const HorizontalFeaturesSection: React.FC = () => {
               <div className="flex-1 h-[2px] bg-[#1A1D26] rounded-full overflow-hidden">
                 <motion.div
                   className="h-full origin-left bg-gradient-to-r from-[#5D568E] via-[#A8A3C9] to-[#E5E7EB]"
-                  style={{ scaleX: smoothProgress }}
+                  style={{ scaleX: scrollYProgress }}
                 />
               </div>
               <span className="text-[10.5px] font-mono text-[#8E95A2]">01 — 06</span>
@@ -247,12 +264,12 @@ export const HorizontalFeaturesSection: React.FC = () => {
               return (
                 <motion.div
                   key={feat.title}
-                  initial={prefersReducedMotion ? false : { opacity: 0, y: 16 }}
+                  initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true, amount: 0.15 }}
                   transition={{
-                    duration: prefersReducedMotion ? 0 : 0.45,
-                    delay: prefersReducedMotion ? 0 : idx * 0.05,
+                    duration: prefersReducedMotion ? 0 : 0.36,
+                    delay: prefersReducedMotion ? 0 : idx * 0.04,
                     ease: EASE_OUT
                   }}
                   className="bg-[#0B0D11] border border-[#1E212B] rounded-2xl p-6 space-y-4"

@@ -1,9 +1,8 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   motion,
   useScroll,
   useTransform,
-  useSpring,
   useMotionValueEvent,
   useReducedMotion
 } from 'framer-motion';
@@ -76,50 +75,55 @@ const KPI_CARDS = [
 /**
  * Pinned scroll-storytelling dashboard showcase.
  *
- * On desktop (`lg:`), pins for ~220vh while scroll progress progressively:
- *  - scales & reveals the VYNQRO workspace frame,
- *  - sequences the 4 financial KPI cards,
- *  - draws the Net Worth trajectory line and Portfolio Allocation donut arcs,
- *  - reveals the Recent Accounts & Activity ledger before releasing smoothly.
- *
- * Strictly illustrative masked values (₹••,•••) — zero private user data.
+ * Smoothness & Performance Refinements:
+ * - Drives transforms directly from `scrollYProgress` (1:1 locked to native scroll,
+ *   no laggy low-stiffness spring rubber-banding).
+ * - Disables scroll-scrubbing completely on `< 1024px` (tablet/mobile) and under
+ *   `prefers-reduced-motion`, preventing stuck opacity:0 states on mobile.
+ * - Starts with readable baseline opacity on arrival so the frame never looks empty.
  */
 export const PinnedDashboardShowcase: React.FC = () => {
   const trackRef = useRef<HTMLDivElement>(null);
   const prefersReducedMotion = useReducedMotion();
+  const [isDesktop, setIsDesktop] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
+  );
   const [activeChapter, setActiveChapter] = useState(0);
+
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const update = () => setIsDesktop(mq.matches);
+    update();
+    mq.addEventListener('change', update);
+    return () => mq.removeEventListener('change', update);
+  }, []);
+
+  const scrubEnabled = isDesktop && !prefersReducedMotion;
 
   const { scrollYProgress } = useScroll({
     target: trackRef,
     offset: ['start start', 'end end']
   });
 
-  const smoothProgress = useSpring(scrollYProgress, {
-    stiffness: 120,
-    damping: 26,
-    restDelta: 0.001
-  });
-
-  // Update active chapter indicator ONLY when crossing thresholds (4 total states, no per-frame spam)
   useMotionValueEvent(scrollYProgress, 'change', (latest) => {
-    const next = latest < 0.24 ? 0 : latest < 0.5 ? 1 : latest < 0.76 ? 2 : 3;
+    if (!scrubEnabled) return;
+    const next = latest < 0.25 ? 0 : latest < 0.52 ? 1 : latest < 0.78 ? 2 : 3;
     setActiveChapter((prev) => (prev === next ? prev : next));
   });
 
-  // Frame scale & vertical settle across the pinned track
-  const frameScale = useTransform(smoothProgress, [0, 0.2, 0.85, 1], [0.94, 1, 1, 0.98]);
-  const frameY = useTransform(smoothProgress, [0, 0.2, 0.88, 1], [24, 0, 0, -14]);
-  const topRimOpacity = useTransform(smoothProgress, [0.05, 0.28, 0.85, 1], [0.2, 0.95, 0.7, 0.3]);
+  // 1:1 native-locked transforms (no spring lag or overshoot)
+  const frameScale = useTransform(scrollYProgress, [0, 0.16, 0.88, 1], [0.96, 1, 1, 0.99]);
+  const topRimOpacity = useTransform(scrollYProgress, [0, 0.25, 0.85, 1], [0.35, 0.9, 0.75, 0.4]);
 
-  // Sequential card reveals driven by scroll slices
-  const card0Opacity = useTransform(smoothProgress, [0.1, 0.24], [0, 1]);
-  const card0Y = useTransform(smoothProgress, [0.1, 0.24], [14, 0]);
-  const card1Opacity = useTransform(smoothProgress, [0.16, 0.3], [0, 1]);
-  const card1Y = useTransform(smoothProgress, [0.16, 0.3], [14, 0]);
-  const card2Opacity = useTransform(smoothProgress, [0.22, 0.36], [0, 1]);
-  const card2Y = useTransform(smoothProgress, [0.22, 0.36], [14, 0]);
-  const card3Opacity = useTransform(smoothProgress, [0.28, 0.42], [0, 1]);
-  const card3Y = useTransform(smoothProgress, [0.28, 0.42], [14, 0]);
+  // Cards start partially visible (0.35) and lock to 1.0 briskly — never a blank box
+  const card0Opacity = useTransform(scrollYProgress, [0.02, 0.18], [0.35, 1]);
+  const card0Y = useTransform(scrollYProgress, [0.02, 0.18], [8, 0]);
+  const card1Opacity = useTransform(scrollYProgress, [0.08, 0.24], [0.35, 1]);
+  const card1Y = useTransform(scrollYProgress, [0.08, 0.24], [8, 0]);
+  const card2Opacity = useTransform(scrollYProgress, [0.14, 0.3], [0.35, 1]);
+  const card2Y = useTransform(scrollYProgress, [0.14, 0.3], [8, 0]);
+  const card3Opacity = useTransform(scrollYProgress, [0.2, 0.36], [0.35, 1]);
+  const card3Y = useTransform(scrollYProgress, [0.2, 0.36], [8, 0]);
 
   const cardMotion = [
     { opacity: card0Opacity, y: card0Y },
@@ -128,26 +132,26 @@ export const PinnedDashboardShowcase: React.FC = () => {
     { opacity: card3Opacity, y: card3Y }
   ];
 
-  // Progressive SVG chart drawing driven by scroll
-  const lineProgress = useTransform(smoothProgress, [0.34, 0.68], [0, 1]);
-  const areaOpacity = useTransform(smoothProgress, [0.46, 0.72], [0, 1]);
-  const donutProgress = useTransform(smoothProgress, [0.4, 0.74], [0, 1]);
-  const ledgerOpacity = useTransform(smoothProgress, [0.6, 0.78], [0, 1]);
-  const ledgerY = useTransform(smoothProgress, [0.6, 0.78], [14, 0]);
+  // Progressive SVG chart drawing (starts at 0.2 so chart is never completely invisible)
+  const lineProgress = useTransform(scrollYProgress, [0.22, 0.65], [0.15, 1]);
+  const areaOpacity = useTransform(scrollYProgress, [0.35, 0.68], [0.15, 1]);
+  const donutProgress = useTransform(scrollYProgress, [0.28, 0.7], [0.2, 1]);
+  const ledgerOpacity = useTransform(scrollYProgress, [0.5, 0.74], [0.3, 1]);
+  const ledgerY = useTransform(scrollYProgress, [0.5, 0.74], [8, 0]);
 
   return (
     <section
       id="showcase"
       ref={trackRef}
-      className="relative scroll-mt-20 lg:h-[220vh] px-4 sm:px-6 lg:px-8"
+      className="relative scroll-mt-20 lg:h-[195vh] px-4 sm:px-6 lg:px-8"
       aria-label="VYNQRO dashboard showcase"
     >
-      <div className="lg:sticky lg:top-0 lg:h-screen flex flex-col justify-center py-10 lg:py-0 max-w-5xl mx-auto">
+      <div className="lg:sticky lg:top-0 lg:h-screen flex flex-col justify-center py-8 lg:py-0 max-w-5xl mx-auto">
         {/* Compact Chapter Progress Strip */}
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-          <div className="inline-flex items-center gap-1.5 bg-[#0C0D11]/90 border border-[#20232D] rounded-xl p-1">
+          <div className="inline-flex items-center gap-1.5 bg-[#0C0D11] border border-[#20232D] rounded-xl p-1">
             {CHAPTERS.map((chap, idx) => {
-              const isActive = prefersReducedMotion || activeChapter === idx;
+              const isActive = !scrubEnabled || activeChapter === idx;
               return (
                 <div
                   key={chap.id}
@@ -171,12 +175,12 @@ export const PinnedDashboardShowcase: React.FC = () => {
 
         {/* Pinned Dashboard Frame */}
         <motion.div
-          style={prefersReducedMotion ? undefined : { scale: frameScale, y: frameY }}
-          className="rounded-2xl border border-[#232631] bg-[#08090B] overflow-hidden relative will-change-transform"
+          style={scrubEnabled ? { scale: frameScale } : undefined}
+          className="rounded-2xl border border-[#232631] bg-[#08090B] overflow-hidden relative shadow-[0_24px_70px_-14px_rgba(0,0,0,0.85)]"
         >
           {/* Dynamic violet-silver top edge illumination */}
           <motion.div
-            style={prefersReducedMotion ? { opacity: 0.7 } : { opacity: topRimOpacity }}
+            style={scrubEnabled ? { opacity: topRimOpacity } : { opacity: 0.7 }}
             className="absolute inset-x-0 top-0 h-px z-20 pointer-events-none"
             aria-hidden="true"
           >
@@ -202,7 +206,7 @@ export const PinnedDashboardShowcase: React.FC = () => {
             </span>
           </div>
 
-          <div className="flex min-h-[440px]">
+          <div className="flex min-h-[430px]">
             {/* Dark Charcoal Sidebar */}
             <div className="hidden md:flex w-48 bg-[#101114] border-r border-[#1B1E26] flex-col p-3.5 select-none flex-shrink-0">
               <div className="flex items-center gap-2 pb-3.5 border-b border-[#1A1D23]">
@@ -319,11 +323,11 @@ export const PinnedDashboardShowcase: React.FC = () => {
                       <motion.div
                         key={card.code}
                         style={
-                          prefersReducedMotion
-                            ? undefined
-                            : { opacity: cardMotion[idx].opacity, y: cardMotion[idx].y }
+                          scrubEnabled
+                            ? { opacity: cardMotion[idx].opacity, y: cardMotion[idx].y }
+                            : undefined
                         }
-                        className="bg-[#0D0F12] border border-[#22252B] rounded-xl p-3 space-y-2 will-change-transform"
+                        className="bg-[#0D0F12] border border-[#22252B] rounded-xl p-3 space-y-2"
                       >
                         <div className="flex items-center gap-2 min-w-0">
                           <span className="w-6 h-6 rounded-md bg-[#14171D] border border-[#22252B] flex items-center justify-center text-[#8E95A2] flex-shrink-0">
@@ -364,7 +368,7 @@ export const PinnedDashboardShowcase: React.FC = () => {
                             strokeWidth="1.5"
                             strokeLinecap="round"
                             strokeLinejoin="round"
-                            style={prefersReducedMotion ? undefined : { pathLength: lineProgress }}
+                            style={scrubEnabled ? { pathLength: lineProgress } : undefined}
                           />
                         </svg>
                       </motion.div>
@@ -402,7 +406,7 @@ export const PinnedDashboardShowcase: React.FC = () => {
                       <motion.path
                         d="M0 86 L55 72 L110 76 L175 54 L235 58 L300 32 L360 37 L420 18 L420 110 L0 110 Z"
                         fill="url(#pinnedAreaGrad)"
-                        style={prefersReducedMotion ? undefined : { opacity: areaOpacity }}
+                        style={scrubEnabled ? { opacity: areaOpacity } : undefined}
                       />
                       <motion.path
                         d="M0 86 L55 72 L110 76 L175 54 L235 58 L300 32 L360 37 L420 18"
@@ -410,7 +414,7 @@ export const PinnedDashboardShowcase: React.FC = () => {
                         stroke="#A8A3C9"
                         strokeWidth="1.8"
                         strokeLinecap="round"
-                        style={prefersReducedMotion ? undefined : { pathLength: lineProgress }}
+                        style={scrubEnabled ? { pathLength: lineProgress } : undefined}
                       />
                       <motion.circle
                         cx="300"
@@ -419,7 +423,7 @@ export const PinnedDashboardShowcase: React.FC = () => {
                         fill="#F4F5F7"
                         stroke="#8B85B8"
                         strokeWidth="1.6"
-                        style={prefersReducedMotion ? undefined : { opacity: areaOpacity }}
+                        style={scrubEnabled ? { opacity: areaOpacity } : undefined}
                       />
                     </svg>
                   </div>
@@ -442,7 +446,7 @@ export const PinnedDashboardShowcase: React.FC = () => {
                           stroke="#8B85B8"
                           strokeWidth="9"
                           strokeDasharray="112 226"
-                          style={prefersReducedMotion ? undefined : { pathLength: donutProgress }}
+                          style={scrubEnabled ? { pathLength: donutProgress } : undefined}
                         />
                         <motion.circle
                           cx="50"
@@ -453,7 +457,7 @@ export const PinnedDashboardShowcase: React.FC = () => {
                           strokeWidth="9"
                           strokeDasharray="64 226"
                           strokeDashoffset="-116"
-                          style={prefersReducedMotion ? undefined : { pathLength: donutProgress }}
+                          style={scrubEnabled ? { pathLength: donutProgress } : undefined}
                         />
                         <motion.circle
                           cx="50"
@@ -464,7 +468,7 @@ export const PinnedDashboardShowcase: React.FC = () => {
                           strokeWidth="9"
                           strokeDasharray="42 226"
                           strokeDashoffset="-184"
-                          style={prefersReducedMotion ? undefined : { pathLength: donutProgress }}
+                          style={scrubEnabled ? { pathLength: donutProgress } : undefined}
                         />
                       </svg>
                     </div>
@@ -477,8 +481,8 @@ export const PinnedDashboardShowcase: React.FC = () => {
 
                 {/* Scroll-Revealed Ledger Strip */}
                 <motion.div
-                  style={prefersReducedMotion ? undefined : { opacity: ledgerOpacity, y: ledgerY }}
-                  className="bg-[#0D0F12] border border-[#22252B] rounded-xl overflow-hidden will-change-transform"
+                  style={scrubEnabled ? { opacity: ledgerOpacity, y: ledgerY } : undefined}
+                  className="bg-[#0D0F12] border border-[#22252B] rounded-xl overflow-hidden"
                 >
                   <div className="px-3.5 py-2 border-b border-[#1A1D23] flex items-center justify-between text-[11px]">
                     <span className="font-medium text-[#F4F5F7]">Recent Accounts & Activity</span>
