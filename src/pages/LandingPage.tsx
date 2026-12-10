@@ -28,7 +28,7 @@ import {
 import { VynqroLogoMark } from '../components/Layout/Sidebar';
 import { HeroArcVisual } from '../components/Landing/HeroArcVisual';
 import { DashboardPreviewFrame } from '../components/Landing/DashboardPreviewFrame';
-import { useAuth } from '../context/AuthContext';
+import { BookDemoModal } from '../components/Landing/BookDemoModal';
 
 const EASE_OUT: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
@@ -166,9 +166,9 @@ const FAQ_ITEMS = [
 ];
 
 export const LandingPage: React.FC = () => {
-  const { user } = useAuth();
   const prefersReducedMotion = useReducedMotion();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [bookDemoOpen, setBookDemoOpen] = useState(false);
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
   const [activeNav, setActiveNav] = useState<string>('home');
 
@@ -263,34 +263,29 @@ export const LandingPage: React.FC = () => {
                 </button>
               );
             })}
+            <button
+              type="button"
+              onClick={() => setBookDemoOpen(true)}
+              className="px-3 py-1.5 rounded-lg text-[#8E95A2] hover:text-[#F4F5F7] hover:bg-[#12141B] transition-colors duration-150 focus:outline-none focus-visible:ring-1 focus-visible:ring-[#8B85B8]"
+            >
+              Book a Demo
+            </button>
           </nav>
 
-          {/* Right: Login & Get Started */}
+          {/* Right: Simple Login link & Highlighted Get Started button */}
           <div className="hidden md:flex items-center gap-2.5">
-            {user ? (
-              <Link
-                to="/dashboard"
-                className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-[#7870B5] hover:bg-[#867EC4] border border-[#9B94D4]/40 text-[#FAFAFA] text-xs font-medium transition-colors"
-              >
-                <span>Open Dashboard</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
-            ) : (
-              <>
-                <Link
-                  to="/login"
-                  className="px-3 py-1.5 rounded-lg text-[12.5px] font-medium text-[#A1A7B3] hover:text-[#F4F5F7] transition-colors"
-                >
-                  Login
-                </Link>
-                <Link
-                  to="/signup"
-                  className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-[#7870B5] hover:bg-[#867EC4] border border-[#9B94D4]/40 text-[#FAFAFA] text-xs font-medium transition-colors shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]"
-                >
-                  <span>Get Started</span>
-                </Link>
-              </>
-            )}
+            <Link
+              to="/login"
+              className="px-3 py-1.5 rounded-lg text-[12.5px] font-medium text-[#A1A7B3] hover:text-[#F4F5F7] transition-colors"
+            >
+              Login
+            </Link>
+            <Link
+              to="/signup"
+              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-[#7870B5] hover:bg-[#867EC4] border border-[#9B94D4]/40 text-[#FAFAFA] text-xs font-medium transition-colors shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]"
+            >
+              <span>Get Started</span>
+            </Link>
           </div>
 
           {/* Mobile Menu Toggle */}
@@ -332,31 +327,30 @@ export const LandingPage: React.FC = () => {
                     {item.label}
                   </button>
                 ))}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileNavOpen(false);
+                    setBookDemoOpen(true);
+                  }}
+                  className="text-left px-3 py-2 rounded-lg hover:bg-[#161922] hover:text-[#F4F5F7]"
+                >
+                  Book a Demo
+                </button>
               </div>
               <div className="pt-2 border-t border-[#1E212B] flex items-center gap-2">
-                {user ? (
-                  <Link
-                    to="/dashboard"
-                    className="flex-1 text-center py-2.5 rounded-lg bg-[#7870B5] text-white text-xs font-medium"
-                  >
-                    Open Dashboard
-                  </Link>
-                ) : (
-                  <>
-                    <Link
-                      to="/login"
-                      className="flex-1 text-center py-2.5 rounded-lg bg-[#151821] border border-[#242834] text-[#F4F5F7] text-xs font-medium"
-                    >
-                      Login
-                    </Link>
-                    <Link
-                      to="/signup"
-                      className="flex-1 text-center py-2.5 rounded-lg bg-[#7870B5] text-white text-xs font-medium"
-                    >
-                      Get Started
-                    </Link>
-                  </>
-                )}
+                <Link
+                  to="/login"
+                  className="flex-1 text-center py-2.5 rounded-lg bg-[#151821] border border-[#242834] text-[#F4F5F7] text-xs font-medium"
+                >
+                  Login
+                </Link>
+                <Link
+                  to="/signup"
+                  className="flex-1 text-center py-2.5 rounded-lg bg-[#7870B5] text-white text-xs font-medium"
+                >
+                  Get Started
+                </Link>
               </div>
             </motion.div>
           )}
@@ -432,10 +426,10 @@ export const LandingPage: React.FC = () => {
                   variants={revealVariants}
                 >
                   <Link
-                    to={user ? '/dashboard' : '/signup'}
+                    to="/signup"
                     className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-[#7870B5] hover:bg-[#867EC4] border border-[#A29BDA]/40 text-white text-xs sm:text-[13px] font-medium transition-colors shadow-[0_10px_30px_-8px_rgba(120,112,181,0.55),inset_0_1px_0_rgba(255,255,255,0.2)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#A29BDA]"
                   >
-                    <span>{user ? 'Go to Dashboard' : 'Get Started'}</span>
+                    <span>Get Started</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
                 </motion.div>
@@ -446,13 +440,14 @@ export const LandingPage: React.FC = () => {
                   custom={0.41}
                   variants={revealVariants}
                 >
-                  <Link
-                    to="/demo"
+                  <button
+                    type="button"
+                    onClick={() => setBookDemoOpen(true)}
                     className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#0E1015] hover:bg-[#161922] border border-[#232734] text-[#D1D5DB] hover:text-[#F4F5F7] text-xs sm:text-[13px] font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8B85B8]"
                   >
-                    <span>Explore Live Demo</span>
+                    <span>Book a Demo</span>
                     <ArrowRight className="w-3.5 h-3.5 text-[#8E95A2]" />
-                  </Link>
+                  </button>
                 </motion.div>
               </div>
             </div>
@@ -853,19 +848,20 @@ export const LandingPage: React.FC = () => {
                 </p>
                 <div className="flex flex-wrap items-center gap-3 pt-2">
                   <Link
-                    to={user ? '/dashboard' : '/signup'}
+                    to="/signup"
                     className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-[#7870B5] hover:bg-[#867EC4] border border-[#A29BDA]/40 text-white text-xs sm:text-[13px] font-medium transition-colors shadow-[0_10px_30px_-8px_rgba(120,112,181,0.55)]"
                   >
-                    <span>{user ? 'Open Dashboard' : 'Get Started'}</span>
+                    <span>Get Started</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
-                  <Link
-                    to="/demo"
+                  <button
+                    type="button"
+                    onClick={() => setBookDemoOpen(true)}
                     className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#13161E] hover:bg-[#1A1E29] border border-[#242834] text-[#D1D5DB] hover:text-[#F4F5F7] text-xs sm:text-[13px] font-medium transition-colors"
                   >
-                    <span>Explore Live Demo</span>
+                    <span>Book a Demo</span>
                     <ArrowRight className="w-3.5 h-3.5 text-[#8E95A2]" />
-                  </Link>
+                  </button>
                 </div>
               </div>
 
@@ -1007,6 +1003,9 @@ export const LandingPage: React.FC = () => {
           </div>
         </div>
       </footer>
+
+      {/* Book a Demo Modal */}
+      <BookDemoModal isOpen={bookDemoOpen} onClose={() => setBookDemoOpen(false)} />
     </div>
   );
 };
