@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
-import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import {
   Home,
   Search,
@@ -23,6 +23,7 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { useFinance } from '../../context/FinanceContext';
 import { formatINR, formatDate } from '../../utils/formatters';
+import { useAppNavigate, useAppPath, useAppPathname, useIsDemo } from '../../context/DemoModeContext';
 
 interface NavbarProps {
   pageTitle?: string;
@@ -40,8 +41,10 @@ export const Navbar: React.FC<NavbarProps> = ({
   onSearchChange
 }) => {
   const { profile, logout } = useAuth();
-  const navigate = useNavigate();
-  const location = useLocation();
+  const navigate = useAppNavigate();
+  const toApp = useAppPath();
+  const appPathname = useAppPathname();
+  const isDemo = useIsDemo();
   const {
     accounts,
     transactions,
@@ -86,7 +89,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   // Compute breadcrumb group based on route when not explicitly provided
   const resolvedGroup = useMemo(() => {
     if (breadcrumbGroup) return breadcrumbGroup;
-    const path = location.pathname;
+    const path = appPathname;
     if (path.startsWith('/dashboard')) return 'Overview';
     if (path.startsWith('/accounts')) return 'Account';
     if (path.startsWith('/transactions') || path.startsWith('/budgets') || path.startsWith('/goals')) {
@@ -95,7 +98,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     if (path.startsWith('/reports')) return 'Insights';
     if (path.startsWith('/admin')) return 'Admin';
     return 'Others';
-  }, [breadcrumbGroup, location.pathname]);
+  }, [breadcrumbGroup, appPathname]);
 
   // Live instant search across real accounts, transactions, budgets, and goals
   const searchResults = useMemo(() => {
@@ -266,7 +269,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
           <nav aria-label="Breadcrumb" className="flex items-center text-[13px] min-w-0">
             <Link
-              to="/dashboard"
+              to={toApp('/dashboard')}
               aria-label="Dashboard Home"
               className="text-[#8E95A2] hover:text-[#F4F5F7] transition-colors flex-shrink-0 focus:outline-none focus-visible:ring-1 focus-visible:ring-[#4B5563] rounded"
             >
@@ -275,6 +278,11 @@ export const Navbar: React.FC<NavbarProps> = ({
             <span className="text-[#6E7480] ml-2.5 truncate hidden sm:inline">{resolvedGroup}</span>
             <span className="text-[#3A3F4B] mx-2 hidden sm:inline">/</span>
             <span className="text-[#F4F5F7] font-medium truncate ml-2 sm:ml-0">{pageTitle}</span>
+            {isDemo && (
+              <span className="ml-2.5 px-1.5 py-0.5 rounded-md bg-[#7870B5]/20 border border-[#8B85B8]/40 text-[9.5px] font-semibold tracking-[0.12em] text-[#CBC7E8] flex-shrink-0">
+                DEMO
+              </span>
+            )}
           </nav>
         </div>
 
@@ -503,13 +511,17 @@ export const Navbar: React.FC<NavbarProps> = ({
                   type="button"
                   onClick={async () => {
                     setShowProfileMenu(false);
+                    if (isDemo) {
+                      navigate('/');
+                      return;
+                    }
                     await logout();
                     navigate('/login', { replace: true });
                   }}
                   className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs text-[#F87171] hover:bg-[#211518] transition-colors"
                 >
                   <LogOut className="w-3.5 h-3.5" />
-                  <span>Sign Out</span>
+                  <span>{isDemo ? 'Exit Demo' : 'Sign Out'}</span>
                 </button>
               </div>
             )}

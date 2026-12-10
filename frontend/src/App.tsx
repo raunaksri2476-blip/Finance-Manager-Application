@@ -18,6 +18,7 @@ import { GoalsPage } from './pages/GoalsPage';
 import { ReportsPage } from './pages/ReportsPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { AdminPage } from './pages/AdminPage';
+import { DemoApp } from './pages/DemoApp';
 
 export const App: React.FC = () => {
   return (
@@ -29,6 +30,9 @@ export const App: React.FC = () => {
             <Route path="/" element={<LandingPage />} />
             <Route path="/privacy" element={<PrivacyPage />} />
             <Route path="/terms" element={<TermsPage />} />
+
+            {/* Public, isolated Live Demo (fictional sample data, nothing persisted) */}
+            <Route path="/demo/*" element={<DemoApp />} />
 
             {/* Public Auth Routes */}
             <Route

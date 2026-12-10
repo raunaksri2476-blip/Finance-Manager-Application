@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { DesktopLayout } from '../components/Layout/DesktopLayout';
 import { useAuth } from '../context/AuthContext';
 import { useFinance } from '../context/FinanceContext';
+import { useIsDemo, useAppNavigate } from '../context/DemoModeContext';
+import { emitDemoNotice } from '../context/DemoProviders';
 import {
   User,
   Shield,
@@ -15,6 +17,8 @@ import {
 
 export const SettingsPage: React.FC = () => {
   const { profile, updateProfile, logout } = useAuth();
+  const isDemo = useIsDemo();
+  const navigate = useAppNavigate();
   const { accounts } = useFinance();
 
   const [fullName, setFullName] = useState(profile?.fullName || 'Raunak');
@@ -252,6 +256,11 @@ export const SettingsPage: React.FC = () => {
                 type="button"
                 onClick={() => {
                   if (newPassword) {
+                    if (isDemo) {
+                      emitDemoNotice('Password changes are disabled in demo mode.');
+                      setNewPassword('');
+                      return;
+                    }
                     alert('Password updated successfully');
                     setNewPassword('');
                   }
@@ -267,15 +276,21 @@ export const SettingsPage: React.FC = () => {
         {/* 5. Logout Box */}
         <div className="p-6 rounded-3xl bg-rose-950/20 border border-rose-900/40 flex items-center justify-between">
           <div>
-            <h3 className="text-sm font-bold text-rose-300">Sign Out of VYNQRO</h3>
-            <p className="text-xs text-zinc-400 mt-0.5">Logout from this desktop browser session.</p>
+            <h3 className="text-sm font-bold text-rose-300">
+              {isDemo ? 'Exit VYNQRO Live Demo' : 'Sign Out of VYNQRO'}
+            </h3>
+            <p className="text-xs text-zinc-400 mt-0.5">
+              {isDemo
+                ? 'Return to the VYNQRO landing page without affecting any account.'
+                : 'Logout from this desktop browser session.'}
+            </p>
           </div>
           <button
-            onClick={logout}
+            onClick={() => (isDemo ? navigate('/') : logout())}
             className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold shadow-lg shadow-rose-950/50 transition-colors"
           >
             <LogOut className="w-4 h-4" />
-            <span>Logout</span>
+            <span>{isDemo ? 'Exit Demo' : 'Logout'}</span>
           </button>
         </div>
       </div>

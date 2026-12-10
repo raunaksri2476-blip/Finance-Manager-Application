@@ -3,7 +3,7 @@ import { supabase } from '../supabaseClient';
 import { useAuth } from './AuthContext';
 import { Account, Transaction, Budget, Goal, NotificationItem, FinancialSummary, GoalSuggestion } from '../types';
 
-interface FinanceContextType {
+export interface FinanceContextType {
   accounts: Account[];
   transactions: Transaction[];
   budgets: Budget[];
@@ -43,7 +43,7 @@ interface FinanceContextType {
   refreshData: () => Promise<void>;
 }
 
-const FinanceContext = createContext<FinanceContextType | undefined>(undefined);
+export const FinanceContext = createContext<FinanceContextType | undefined>(undefined);
 
 // Initial Mock Seed Data
 const SEED_ACCOUNTS: Account[] = [

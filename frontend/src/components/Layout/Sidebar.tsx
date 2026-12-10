@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
-import { NavLink, useNavigate, useLocation } from 'react-router-dom';
+import { NavLink, useLocation } from 'react-router-dom';
 import {
   LayoutGrid,
   Briefcase,
@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useFinance } from '../../context/FinanceContext';
+import { useAppNavigate, useAppPath, useAppPathname, useIsDemo } from '../../context/DemoModeContext';
 
 interface SidebarProps {
   isCollapsed: boolean;
@@ -72,7 +73,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
 }) => {
   const { profile, logout } = useAuth();
   const { notifications } = useFinance();
-  const navigate = useNavigate();
+  const navigate = useAppNavigate();
+  const toApp = useAppPath();
+  const appPathname = useAppPathname();
+  const isDemo = useIsDemo();
   const location = useLocation();
   const [showProfileMenu, setShowProfileMenu] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
@@ -120,6 +124,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const handleLogout = async (e: React.MouseEvent) => {
     e.stopPropagation();
     if (loggingOut) return;
+    if (isDemo) {
+      // Exiting the demo never touches any real session.
+      navigate('/');
+      return;
+    }
     setLoggingOut(true);
     try {
       await logout();
@@ -267,9 +276,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   const checkItemActive = (item: NavItemConfig) => {
     if (item.matchPath === '/admin') {
-      return location.pathname.startsWith('/admin');
+      return appPathname.startsWith('/admin');
     }
-    if (location.pathname !== item.matchPath) return false;
+    if (appPathname !== item.matchPath) return false;
     if (item.matchSearch !== undefined) {
       return location.search === item.matchSearch;
     }
@@ -386,7 +395,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               return (
                 <NavLink
                   key={`${group.title}-${item.label}`}
-                  to={item.to}
+                  to={toApp(item.to)}
                   title={compact ? item.label : undefined}
                   className={`relative flex items-center ${
                     compact ? 'justify-center px-2 py-2.5' : 'justify-between px-3 py-2.5'
@@ -458,7 +467,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium text-[#F87171] hover:bg-[#24161A] transition-colors"
             >
               <LogOut className="w-3.5 h-3.5" />
-              <span>{loggingOut ? 'Signing out...' : 'Sign out'}</span>
+              <span>{isDemo ? 'Exit demo' : loggingOut ? 'Signing out...' : 'Sign out'}</span>
             </button>
           </div>
         )}
@@ -495,8 +504,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <button
               type="button"
               onClick={handleLogout}
-              title="Logout"
-              aria-label="Logout"
+              title={isDemo ? 'Exit demo' : 'Logout'}
+              aria-label={isDemo ? 'Exit demo' : 'Logout'}
               disabled={loggingOut}
               className="w-8 h-8 rounded-lg flex items-center justify-center text-[#767D8A] hover:text-[#F87171] hover:bg-[#1B1518] transition-colors flex-shrink-0 focus:outline-none focus-visible:ring-1 focus-visible:ring-[#4B5563]"
             >

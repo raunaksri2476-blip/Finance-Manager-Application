@@ -17,12 +17,26 @@ export const HeroArcVisual: React.FC = () => {
       className="relative w-full max-w-[920px] mx-auto h-[170px] sm:h-[220px] md:h-[260px] pointer-events-none select-none overflow-hidden"
       aria-hidden="true"
     >
-      {/* Soft muted-violet radial halo behind the arc crest */}
-      <div
-        className="absolute left-1/2 -translate-x-1/2 top-4 w-[82%] h-[220px] rounded-full blur-[54px] opacity-60"
+      {/* Soft muted-violet radial halo behind the arc crest — slowly illuminates */}
+      <motion.div
+        initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.92 }}
+        animate={
+          prefersReducedMotion
+            ? { opacity: 0.6, scale: 1 }
+            : { opacity: [0.45, 0.68, 0.52], scale: [0.98, 1.03, 0.99] }
+        }
+        transition={
+          prefersReducedMotion
+            ? { duration: 0 }
+            : {
+                opacity: { duration: 8, repeat: Infinity, repeatType: 'mirror', ease: 'easeInOut' },
+                scale: { duration: 8, repeat: Infinity, repeatType: 'mirror', ease: 'easeInOut' }
+              }
+        }
+        className="absolute left-1/2 -translate-x-1/2 top-4 w-[82%] h-[220px] rounded-full blur-[54px] will-change-transform"
         style={{
           background:
-            'radial-gradient(ellipse at 50% 45%, rgba(139, 133, 184, 0.42) 0%, rgba(102, 94, 160, 0.16) 45%, rgba(5, 6, 8, 0) 75%)'
+            'radial-gradient(ellipse at 50% 45%, rgba(139, 133, 184, 0.44) 0%, rgba(102, 94, 160, 0.16) 45%, rgba(5, 6, 8, 0) 75%)'
         }}
       />
 
@@ -89,8 +103,8 @@ export const HeroArcVisual: React.FC = () => {
           fill="url(#vynqroArcBody)"
         />
 
-        {/* Crisp silver-violet top horizon edge */}
-        <ellipse
+        {/* Crisp silver-violet top horizon edge — smooth illumination reveal */}
+        <motion.ellipse
           cx="500"
           cy="475"
           rx="455"
@@ -98,6 +112,9 @@ export const HeroArcVisual: React.FC = () => {
           fill="none"
           stroke="url(#vynqroRimStroke)"
           strokeWidth="2.2"
+          initial={prefersReducedMotion ? false : { opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: prefersReducedMotion ? 0 : 1.15, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}
         />
 
         {/* Subtle inner concentric contour line */}

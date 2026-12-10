@@ -1,6 +1,13 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { motion, useReducedMotion, AnimatePresence } from 'framer-motion';
+import {
+  motion,
+  useReducedMotion,
+  AnimatePresence,
+  useScroll,
+  useTransform,
+  useSpring
+} from 'framer-motion';
 import {
   ArrowLeftRight,
   Wallet,
@@ -164,6 +171,27 @@ export const LandingPage: React.FC = () => {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
   const [activeNav, setActiveNav] = useState<string>('home');
+
+  const showcaseRef = useRef<HTMLDivElement>(null);
+  const howItWorksRef = useRef<HTMLElement>(null);
+
+  // Subtle GPU-composited parallax depth for the dashboard showcase
+  const { scrollYProgress: showcaseProgress } = useScroll({
+    target: showcaseRef,
+    offset: ['start end', 'end start']
+  });
+  const showcaseParallaxY = useTransform(showcaseProgress, [0, 1], [10, -10]);
+
+  // Scroll-driven timeline progress line across the 3 "How It Works" steps
+  const { scrollYProgress: timelineRaw } = useScroll({
+    target: howItWorksRef,
+    offset: ['start 0.82', 'center 0.52']
+  });
+  const timelineScaleX = useSpring(timelineRaw, {
+    stiffness: 140,
+    damping: 26,
+    restDelta: 0.001
+  });
 
   const scrollToSection = (sectionId: string) => {
     setActiveNav(sectionId);
@@ -355,24 +383,40 @@ export const LandingPage: React.FC = () => {
                 <ArrowRight className="w-3 h-3 text-[#6E7480]" />
               </motion.div>
 
-              <motion.h1
-                initial="hidden"
-                animate="visible"
-                custom={0.07}
-                variants={revealVariants}
-                className="text-4xl sm:text-6xl lg:text-[64px] font-medium tracking-[-0.04em] leading-[1.04] text-[#F4F5F7]"
-              >
-                Your Money.
-                <br />
-                Your Vision.
-                <br />
-                <span className="text-[#A8A3C9]">Your Future.</span>
-              </motion.h1>
+              <h1 className="text-4xl sm:text-6xl lg:text-[64px] font-medium tracking-[-0.04em] leading-[1.04] text-[#F4F5F7]">
+                <motion.span
+                  initial="hidden"
+                  animate="visible"
+                  custom={0.05}
+                  variants={revealVariants}
+                  className="block"
+                >
+                  Your Money.
+                </motion.span>
+                <motion.span
+                  initial="hidden"
+                  animate="visible"
+                  custom={0.13}
+                  variants={revealVariants}
+                  className="block"
+                >
+                  Your Vision.
+                </motion.span>
+                <motion.span
+                  initial="hidden"
+                  animate="visible"
+                  custom={0.21}
+                  variants={revealVariants}
+                  className="block text-[#A8A3C9]"
+                >
+                  Your Future.
+                </motion.span>
+              </h1>
 
               <motion.p
                 initial="hidden"
                 animate="visible"
-                custom={0.14}
+                custom={0.28}
                 variants={revealVariants}
                 className="text-sm sm:text-base text-[#8E95A2] leading-relaxed max-w-xl mx-auto"
               >
@@ -380,29 +424,37 @@ export const LandingPage: React.FC = () => {
                 expenses, build budgets and understand your wealth.
               </motion.p>
 
-              <motion.div
-                initial="hidden"
-                animate="visible"
-                custom={0.2}
-                variants={revealVariants}
-                className="flex flex-wrap items-center justify-center gap-3 pt-1"
-              >
-                <button
-                  type="button"
-                  onClick={() => scrollToSection('showcase')}
-                  className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#0E1015] hover:bg-[#161922] border border-[#232734] text-[#D1D5DB] hover:text-[#F4F5F7] text-xs sm:text-[13px] font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8B85B8]"
+              <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+                <motion.div
+                  initial="hidden"
+                  animate="visible"
+                  custom={0.34}
+                  variants={revealVariants}
                 >
-                  <span>Explore VYNQRO</span>
-                  <ArrowRight className="w-3.5 h-3.5 text-[#8E95A2]" />
-                </button>
+                  <Link
+                    to={user ? '/dashboard' : '/signup'}
+                    className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-[#7870B5] hover:bg-[#867EC4] border border-[#A29BDA]/40 text-white text-xs sm:text-[13px] font-medium transition-colors shadow-[0_10px_30px_-8px_rgba(120,112,181,0.55),inset_0_1px_0_rgba(255,255,255,0.2)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#A29BDA]"
+                  >
+                    <span>{user ? 'Go to Dashboard' : 'Get Started'}</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+                </motion.div>
 
-                <Link
-                  to={user ? '/dashboard' : '/signup'}
-                  className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-[#7870B5] hover:bg-[#867EC4] border border-[#A29BDA]/40 text-white text-xs sm:text-[13px] font-medium transition-colors shadow-[0_10px_30px_-8px_rgba(120,112,181,0.55),inset_0_1px_0_rgba(255,255,255,0.2)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#A29BDA]"
+                <motion.div
+                  initial="hidden"
+                  animate="visible"
+                  custom={0.41}
+                  variants={revealVariants}
                 >
-                  <span>{user ? 'Go to Dashboard' : 'Get Started'}</span>
-                </Link>
-              </motion.div>
+                  <Link
+                    to="/demo"
+                    className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#0E1015] hover:bg-[#161922] border border-[#232734] text-[#D1D5DB] hover:text-[#F4F5F7] text-xs sm:text-[13px] font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8B85B8]"
+                  >
+                    <span>Explore Live Demo</span>
+                    <ArrowRight className="w-3.5 h-3.5 text-[#8E95A2]" />
+                  </Link>
+                </motion.div>
+              </div>
             </div>
 
             {/* Luminous Curved Horizon Arc directly beneath the Hero CTA */}
@@ -411,15 +463,22 @@ export const LandingPage: React.FC = () => {
             </div>
 
             {/* Large Prominent Product Dashboard Showcase rising seamlessly over the arc */}
-            <motion.div
+            <div
+              ref={showcaseRef}
               id="showcase"
-              initial={prefersReducedMotion ? false : { opacity: 0, y: 28 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.75, delay: 0.22, ease: EASE_OUT }}
               className="relative z-20 -mt-16 sm:-mt-24 md:-mt-28 max-w-5xl mx-auto scroll-mt-24"
             >
-              <DashboardPreviewFrame interactive={true} />
-            </motion.div>
+              <motion.div
+                style={{ y: prefersReducedMotion ? 0 : showcaseParallaxY }}
+                initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.97, y: 20 }}
+                whileInView={{ opacity: 1, scale: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.12 }}
+                transition={{ duration: prefersReducedMotion ? 0 : 0.6, delay: 0.12, ease: EASE_OUT }}
+                className="will-change-transform"
+              >
+                <DashboardPreviewFrame interactive={true} />
+              </motion.div>
+            </div>
           </div>
         </section>
 
@@ -456,10 +515,12 @@ export const LandingPage: React.FC = () => {
                     key={feat.title}
                     initial="hidden"
                     whileInView="visible"
+                    whileHover={prefersReducedMotion ? undefined : { y: -3 }}
                     viewport={{ once: true, amount: 0.15 }}
-                    custom={idx * 0.05}
+                    custom={idx * 0.055}
                     variants={revealVariants}
-                    className={`${feat.span} group relative bg-[#0B0D11] border border-[#1E212B] hover:border-[#2E3342] rounded-2xl p-6 sm:p-7 flex flex-col justify-between gap-6 transition-colors duration-200 overflow-hidden`}
+                    transition={{ duration: 0.22, ease: EASE_OUT }}
+                    className={`${feat.span} group relative bg-[#0B0D11] border border-[#1E212B] hover:border-[#2E3342] rounded-2xl p-6 sm:p-7 flex flex-col justify-between gap-6 transition-colors duration-200 overflow-hidden will-change-transform`}
                   >
                     {/* Subtle top-edge highlight on hover */}
                     <div
@@ -471,8 +532,11 @@ export const LandingPage: React.FC = () => {
                     />
 
                     <div className="flex items-center justify-between">
-                      <div className="w-10 h-10 rounded-xl bg-[#13161E] border border-[#232734] flex items-center justify-center text-[#D1D5DB] group-hover:border-[#343A4C] transition-colors">
-                        <FeatIcon className="w-[18px] h-[18px]" strokeWidth={1.7} />
+                      <div className="w-10 h-10 rounded-xl bg-[#13161E] border border-[#232734] flex items-center justify-center text-[#D1D5DB] group-hover:border-[#343A4C] group-hover:text-white transition-all duration-200">
+                        <FeatIcon
+                          className="w-[18px] h-[18px] transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-3"
+                          strokeWidth={1.7}
+                        />
                       </div>
                       <span className="text-[10px] font-mono tracking-[0.12em] text-[#646A76] uppercase">
                         {feat.tag}
@@ -494,12 +558,13 @@ export const LandingPage: React.FC = () => {
           </div>
         </section>
 
-        {/* 4. HOW IT WORKS (Spacious 3-step editorial cadence) */}
+        {/* 4. HOW IT WORKS (Spacious 3-step editorial cadence with scroll-animated timeline) */}
         <section
+          ref={howItWorksRef}
           id="how-it-works"
           className="py-24 sm:py-32 px-4 sm:px-6 lg:px-8 bg-[#08090D] border-t border-[#161922] scroll-mt-16"
         >
-          <div className="max-w-6xl mx-auto space-y-14">
+          <div className="max-w-6xl mx-auto space-y-12">
             <motion.div
               initial="hidden"
               whileInView="visible"
@@ -521,33 +586,46 @@ export const LandingPage: React.FC = () => {
               </p>
             </motion.div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-px bg-[#1B1E28] border border-[#1E212B] rounded-2xl overflow-hidden">
-              {STEPS.map((step, idx) => (
+            {/* Scroll-driven horizontal connecting timeline */}
+            <div className="relative">
+              <div
+                className="hidden md:block relative h-[2px] mb-5 rounded-full bg-[#1B1E28] overflow-hidden"
+                aria-hidden="true"
+              >
                 <motion.div
-                  key={step.num}
-                  initial="hidden"
-                  whileInView="visible"
-                  viewport={{ once: true, amount: 0.2 }}
-                  custom={idx * 0.08}
-                  variants={revealVariants}
-                  className="bg-[#0B0D11] p-7 sm:p-8 flex flex-col justify-between gap-8"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-[13px] font-mono font-medium text-[#A8A3C9] px-2.5 py-1 rounded-lg bg-[#141720] border border-[#242836]">
-                      {step.num}
-                    </span>
-                    <span className="h-px flex-1 ml-4 bg-[#1B1E28]" aria-hidden="true" />
-                  </div>
-                  <div className="space-y-2.5">
-                    <h3 className="text-[18px] font-medium text-[#F4F5F7] tracking-[-0.015em]">
-                      {step.title}
-                    </h3>
-                    <p className="text-[13.5px] text-[#8E95A2] leading-relaxed">
-                      {step.description}
-                    </p>
-                  </div>
-                </motion.div>
-              ))}
+                  className="absolute inset-0 origin-left bg-gradient-to-r from-[#5D568E] via-[#A8A3C9] to-[#E5E7EB] will-change-transform"
+                  style={{ scaleX: prefersReducedMotion ? 1 : timelineScaleX }}
+                />
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-px bg-[#1B1E28] border border-[#1E212B] rounded-2xl overflow-hidden">
+                {STEPS.map((step, idx) => (
+                  <motion.div
+                    key={step.num}
+                    initial="hidden"
+                    whileInView="visible"
+                    viewport={{ once: true, amount: 0.2 }}
+                    custom={idx * 0.1}
+                    variants={revealVariants}
+                    className="bg-[#0B0D11] p-7 sm:p-8 flex flex-col justify-between gap-8"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-[13px] font-mono font-medium text-[#A8A3C9] px-2.5 py-1 rounded-lg bg-[#141720] border border-[#242836]">
+                        {step.num}
+                      </span>
+                      <span className="h-px flex-1 ml-4 bg-[#1B1E28]" aria-hidden="true" />
+                    </div>
+                    <div className="space-y-2.5">
+                      <h3 className="text-[18px] font-medium text-[#F4F5F7] tracking-[-0.015em]">
+                        {step.title}
+                      </h3>
+                      <p className="text-[13.5px] text-[#8E95A2] leading-relaxed">
+                        {step.description}
+                      </p>
+                    </div>
+                  </motion.div>
+                ))}
+              </div>
             </div>
           </div>
         </section>
@@ -710,11 +788,22 @@ export const LandingPage: React.FC = () => {
                         }`}
                       />
                     </button>
-                    {isOpen && (
-                      <div className="px-6 pb-5 text-[13.5px] text-[#8E95A2] leading-relaxed">
-                        {faq.answer}
-                      </div>
-                    )}
+                    <AnimatePresence initial={false}>
+                      {isOpen && (
+                        <motion.div
+                          key="faq-body"
+                          initial={prefersReducedMotion ? false : { height: 0, opacity: 0 }}
+                          animate={{ height: 'auto', opacity: 1 }}
+                          exit={prefersReducedMotion ? undefined : { height: 0, opacity: 0 }}
+                          transition={{ duration: prefersReducedMotion ? 0 : 0.26, ease: EASE_OUT }}
+                          className="overflow-hidden"
+                        >
+                          <div className="px-6 pb-5 text-[13.5px] text-[#8E95A2] leading-relaxed">
+                            {faq.answer}
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
                   </div>
                 );
               })}
@@ -731,12 +820,22 @@ export const LandingPage: React.FC = () => {
             variants={revealVariants}
             className="max-w-6xl mx-auto relative bg-[#0B0D11] border border-[#222531] rounded-3xl overflow-hidden"
           >
-            {/* Subtle ambient muted-violet horizon glow at bottom-left */}
-            <div
-              className="absolute -left-24 -bottom-24 w-96 h-72 rounded-full blur-[70px] opacity-40 pointer-events-none"
+            {/* Slowly animated ambient muted-violet horizon glow at bottom-left */}
+            <motion.div
+              animate={
+                prefersReducedMotion
+                  ? { opacity: 0.4, scale: 1 }
+                  : { opacity: [0.3, 0.55, 0.34], scale: [0.96, 1.06, 0.98] }
+              }
+              transition={
+                prefersReducedMotion
+                  ? { duration: 0 }
+                  : { duration: 9, repeat: Infinity, repeatType: 'mirror', ease: 'easeInOut' }
+              }
+              className="absolute -left-24 -bottom-24 w-96 h-72 rounded-full blur-[70px] pointer-events-none will-change-transform"
               style={{
                 background:
-                  'radial-gradient(circle, rgba(120,112,181,0.55) 0%, rgba(11,13,17,0) 70%)'
+                  'radial-gradient(circle, rgba(120,112,181,0.58) 0%, rgba(11,13,17,0) 70%)'
               }}
               aria-hidden="true"
             />
@@ -760,14 +859,13 @@ export const LandingPage: React.FC = () => {
                     <span>{user ? 'Open Dashboard' : 'Get Started'}</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
-                  {!user && (
-                    <Link
-                      to="/login"
-                      className="px-5 py-2.5 rounded-xl bg-[#13161E] hover:bg-[#1A1E29] border border-[#242834] text-[#D1D5DB] text-xs sm:text-[13px] font-medium transition-colors"
-                    >
-                      Login
-                    </Link>
-                  )}
+                  <Link
+                    to="/demo"
+                    className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#13161E] hover:bg-[#1A1E29] border border-[#242834] text-[#D1D5DB] hover:text-[#F4F5F7] text-xs sm:text-[13px] font-medium transition-colors"
+                  >
+                    <span>Explore Live Demo</span>
+                    <ArrowRight className="w-3.5 h-3.5 text-[#8E95A2]" />
+                  </Link>
                 </div>
               </div>
 

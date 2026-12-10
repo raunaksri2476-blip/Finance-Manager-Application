@@ -1,6 +1,7 @@
 import React, { ReactNode, useState, useEffect } from 'react';
 import { Sidebar } from './Sidebar';
 import { Navbar } from './Navbar';
+import { useIsDemo } from '../../context/DemoModeContext';
 
 interface DesktopLayoutProps {
   children: ReactNode;
@@ -27,6 +28,7 @@ export const DesktopLayout: React.FC<DesktopLayoutProps> = ({
     }
   });
   const [isMobileOpen, setIsMobileOpen] = useState<boolean>(false);
+  const isDemo = useIsDemo();
 
   useEffect(() => {
     try {
@@ -59,7 +61,7 @@ export const DesktopLayout: React.FC<DesktopLayoutProps> = ({
         {subHeader}
 
         {/* Content Area */}
-        <main className="flex-1 px-4 sm:px-6 lg:px-7 py-6 space-y-6 max-w-[1440px] w-full mx-auto">
+        <main className={`flex-1 px-4 sm:px-6 lg:px-7 py-6 space-y-6 max-w-[1440px] w-full mx-auto ${isDemo ? 'pb-28' : ''}`}>
           {children}
         </main>
       </div>

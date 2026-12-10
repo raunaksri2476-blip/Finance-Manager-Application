@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { Link } from 'react-router-dom';
+import { useAppNavigate, useAppPath } from '../context/DemoModeContext';
 import { DesktopLayout } from '../components/Layout/DesktopLayout';
 import { WealthMetricCard, SparklinePoint } from '../components/Dashboard/WealthMetricCard';
 import {
@@ -50,7 +51,8 @@ const ALLOCATION_COLORS: Record<string, string> = {
 };
 
 export const DashboardPage: React.FC = () => {
-  const navigate = useNavigate();
+  const navigate = useAppNavigate();
+  const toApp = useAppPath();
   const { profile } = useAuth();
   const { accounts, transactions, budgets, goals, summary, loading } = useFinance();
 
@@ -516,7 +518,7 @@ export const DashboardPage: React.FC = () => {
               <h3 className="text-[15px] font-medium text-[#F4F5F7] mt-0.5">Recent Activity</h3>
             </div>
             <Link
-              to="/transactions"
+              to={toApp('/transactions')}
               className="text-[11.5px] text-[#8E95A2] hover:text-[#F4F5F7] inline-flex items-center gap-1 transition-colors"
             >
               <span>All transactions</span>
@@ -590,7 +592,7 @@ export const DashboardPage: React.FC = () => {
                 >
                   + Add
                 </button>
-                <Link to="/budgets" className="text-[11px] text-[#6E7480] hover:text-[#F4F5F7]">
+                <Link to={toApp('/budgets')} className="text-[11px] text-[#6E7480] hover:text-[#F4F5F7]">
                   Manage
                 </Link>
               </div>
@@ -639,7 +641,7 @@ export const DashboardPage: React.FC = () => {
                 >
                   + Add
                 </button>
-                <Link to="/goals" className="text-[11px] text-[#6E7480] hover:text-[#F4F5F7]">
+                <Link to={toApp('/goals')} className="text-[11px] text-[#6E7480] hover:text-[#F4F5F7]">
                   View all
                 </Link>
               </div>

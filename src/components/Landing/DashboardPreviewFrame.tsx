@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { motion, useReducedMotion } from 'framer-motion';
 import {
   LayoutGrid,
   Briefcase,
@@ -33,6 +34,8 @@ export const DashboardPreviewFrame: React.FC<DashboardPreviewFrameProps> = ({
   compact = false
 }) => {
   const [activeTab, setActiveTab] = useState<ShowcaseTab>('overview');
+  const prefersReducedMotion = useReducedMotion();
+  const EASE_OUT: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
   return (
     <div className="space-y-4">
@@ -282,11 +285,19 @@ export const DashboardPreviewFrame: React.FC<DashboardPreviewFrameProps> = ({
                         badgePos: false,
                         path: 'M2 16 L24 22 L48 18 L72 26 L96 24 L120 29'
                       }
-                    ].map((card) => {
+                    ].map((card, cardIdx) => {
                       const CardIcon = card.icon;
                       return (
-                        <div
+                        <motion.div
                           key={card.code}
+                          initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
+                          whileInView={{ opacity: 1, y: 0 }}
+                          viewport={{ once: true, amount: 0.25 }}
+                          transition={{
+                            duration: prefersReducedMotion ? 0 : 0.42,
+                            delay: prefersReducedMotion ? 0 : cardIdx * 0.06,
+                            ease: EASE_OUT
+                          }}
                           className="bg-[#0D0F12] border border-[#22252B] rounded-xl p-3 space-y-2.5"
                         >
                           <div className="flex items-center justify-between gap-2">
@@ -327,16 +338,24 @@ export const DashboardPreviewFrame: React.FC<DashboardPreviewFrameProps> = ({
                             className="w-full h-7 overflow-visible"
                             aria-hidden="true"
                           >
-                            <path
+                            <motion.path
                               d={card.path}
                               fill="none"
                               stroke={card.accent}
                               strokeWidth="1.5"
                               strokeLinecap="round"
                               strokeLinejoin="round"
+                              initial={prefersReducedMotion ? false : { pathLength: 0, opacity: 0 }}
+                              whileInView={{ pathLength: 1, opacity: 1 }}
+                              viewport={{ once: true, amount: 0.35 }}
+                              transition={{
+                                duration: prefersReducedMotion ? 0 : 0.6,
+                                delay: prefersReducedMotion ? 0 : 0.12 + cardIdx * 0.07,
+                                ease: EASE_OUT
+                              }}
                             />
                           </svg>
-                        </div>
+                        </motion.div>
                       );
                     })}
                   </div>
@@ -369,17 +388,36 @@ export const DashboardPreviewFrame: React.FC<DashboardPreviewFrameProps> = ({
                           <line x1="0" y1="25" x2="420" y2="25" stroke="#1A1D23" strokeDasharray="3 3" />
                           <line x1="0" y1="58" x2="420" y2="58" stroke="#1A1D23" strokeDasharray="3 3" />
                           <line x1="0" y1="90" x2="420" y2="90" stroke="#1A1D23" strokeDasharray="3 3" />
-                          <path
+                          <motion.path
                             d="M0 88 L55 74 L110 78 L175 56 L235 60 L300 34 L360 39 L420 20 L420 115 L0 115 Z"
                             fill="url(#previewAreaGradV2)"
+                            initial={prefersReducedMotion ? false : { opacity: 0 }}
+                            whileInView={{ opacity: 1 }}
+                            viewport={{ once: true, amount: 0.3 }}
+                            transition={{ duration: prefersReducedMotion ? 0 : 0.6, delay: 0.2, ease: EASE_OUT }}
                           />
-                          <path
+                          <motion.path
                             d="M0 88 L55 74 L110 78 L175 56 L235 60 L300 34 L360 39 L420 20"
                             fill="none"
                             stroke="#94A3B8"
                             strokeWidth="1.6"
+                            initial={prefersReducedMotion ? false : { pathLength: 0, opacity: 0 }}
+                            whileInView={{ pathLength: 1, opacity: 1 }}
+                            viewport={{ once: true, amount: 0.3 }}
+                            transition={{ duration: prefersReducedMotion ? 0 : 0.7, delay: 0.1, ease: EASE_OUT }}
                           />
-                          <circle cx="300" cy="34" r="3" fill="#F4F5F7" stroke="#8B85B8" strokeWidth="1.5" />
+                          <motion.circle
+                            cx="300"
+                            cy="34"
+                            r="3"
+                            fill="#F4F5F7"
+                            stroke="#8B85B8"
+                            strokeWidth="1.5"
+                            initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.5 }}
+                            whileInView={{ opacity: 1, scale: 1 }}
+                            viewport={{ once: true, amount: 0.3 }}
+                            transition={{ duration: prefersReducedMotion ? 0 : 0.35, delay: 0.55, ease: EASE_OUT }}
+                          />
                         </svg>
                       </div>
 
@@ -390,7 +428,13 @@ export const DashboardPreviewFrame: React.FC<DashboardPreviewFrameProps> = ({
                             Portfolio Allocation
                           </div>
                         </div>
-                        <div className="flex items-center justify-center py-2">
+                        <motion.div
+                          className="flex items-center justify-center py-2"
+                          initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.94 }}
+                          whileInView={{ opacity: 1, scale: 1 }}
+                          viewport={{ once: true, amount: 0.3 }}
+                          transition={{ duration: prefersReducedMotion ? 0 : 0.5, delay: 0.15, ease: EASE_OUT }}
+                        >
                           <svg viewBox="0 0 100 100" className="w-24 h-24" aria-hidden="true">
                             <circle cx="50" cy="50" r="36" fill="none" stroke="#1A1D23" strokeWidth="9" />
                             <circle
@@ -423,7 +467,7 @@ export const DashboardPreviewFrame: React.FC<DashboardPreviewFrameProps> = ({
                               strokeDashoffset="-184"
                             />
                           </svg>
-                        </div>
+                        </motion.div>
                         <div className="flex items-center justify-between text-[9.5px] text-[#8E95A2] pt-2 border-t border-[#1A1D23]">
                           <span>Savings · Checking · Invest</span>
                           <span className="text-[#F4F5F7]">100%</span>
