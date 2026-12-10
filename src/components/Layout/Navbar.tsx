@@ -279,7 +279,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             <span className="text-[#3A3F4B] mx-2 hidden sm:inline">/</span>
             <span className="text-[#F4F5F7] font-medium truncate ml-2 sm:ml-0">{pageTitle}</span>
             {isDemo && (
-              <span className="ml-2.5 px-1.5 py-0.5 rounded-md bg-[#7870B5]/20 border border-[#8B85B8]/40 text-[9.5px] font-semibold tracking-[0.12em] text-[#CBC7E8] flex-shrink-0">
+              <span className="hidden sm:inline-flex ml-2.5 px-1.5 py-0.5 rounded-md bg-[#7870B5]/20 border border-[#8B85B8]/40 text-[9.5px] font-semibold tracking-[0.12em] text-[#CBC7E8] flex-shrink-0">
                 DEMO
               </span>
             )}

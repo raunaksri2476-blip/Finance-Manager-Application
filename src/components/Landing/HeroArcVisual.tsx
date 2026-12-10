@@ -14,7 +14,7 @@ export const HeroArcVisual: React.FC = () => {
       initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.96 }}
       animate={{ opacity: 1, scale: 1 }}
       transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
-      className="relative w-full max-w-[920px] mx-auto h-[170px] sm:h-[220px] md:h-[260px] pointer-events-none select-none overflow-hidden"
+      className="relative w-full max-w-[1040px] mx-auto h-[170px] sm:h-[220px] md:h-[260px] pointer-events-none select-none overflow-hidden"
       aria-hidden="true"
     >
       {/* Soft muted-violet radial halo behind the arc crest — slowly illuminates */}
@@ -33,10 +33,10 @@ export const HeroArcVisual: React.FC = () => {
                 scale: { duration: 8, repeat: Infinity, repeatType: 'mirror', ease: 'easeInOut' }
               }
         }
-        className="absolute left-1/2 -translate-x-1/2 top-4 w-[82%] h-[220px] rounded-full blur-[54px] will-change-transform"
+        className="absolute left-1/2 -translate-x-1/2 top-4 w-[66%] h-[210px] rounded-full blur-[54px] will-change-transform"
         style={{
           background:
-            'radial-gradient(ellipse at 50% 45%, rgba(139, 133, 184, 0.44) 0%, rgba(102, 94, 160, 0.16) 45%, rgba(5, 6, 8, 0) 75%)'
+            'radial-gradient(ellipse at 50% 45%, rgba(139, 133, 184, 0.42) 0%, rgba(102, 94, 160, 0.14) 42%, rgba(6, 7, 9, 0) 68%)'
         }}
       />
 
