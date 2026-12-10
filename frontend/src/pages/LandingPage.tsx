@@ -167,7 +167,7 @@ export const LandingPage: React.FC = () => {
           </button>
 
           {/* Center: Navigation Links */}
-          <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-1 text-[12.5px]">
+          <nav aria-label="Primary navigation" className="hidden lg:flex items-center gap-1 text-[12.5px]">
             {[
               { id: 'home', label: 'Home' },
               { id: 'features', label: 'Features' },
@@ -201,7 +201,7 @@ export const LandingPage: React.FC = () => {
           </nav>
 
           {/* Right: Simple Login link & Highlighted Get Started button */}
-          <div className="hidden md:flex items-center gap-2.5">
+          <div className="hidden lg:flex items-center gap-2.5">
             <Link
               to="/login"
               className="px-3 py-1.5 rounded-lg text-[12.5px] font-medium text-[#A1A7B3] hover:text-[#F4F5F7] transition-colors"
@@ -222,7 +222,7 @@ export const LandingPage: React.FC = () => {
             onClick={() => setMobileNavOpen((prev) => !prev)}
             aria-label={mobileNavOpen ? 'Close navigation menu' : 'Open navigation menu'}
             aria-expanded={mobileNavOpen}
-            className="md:hidden w-8 h-8 rounded-lg bg-[#14161D] border border-[#242834] text-[#A1A7B3] hover:text-[#F4F5F7] flex items-center justify-center"
+            className="lg:hidden w-8 h-8 rounded-lg bg-[#14161D] border border-[#242834] text-[#A1A7B3] hover:text-[#F4F5F7] flex items-center justify-center"
           >
             {mobileNavOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
           </button>
@@ -236,7 +236,7 @@ export const LandingPage: React.FC = () => {
               animate={{ opacity: 1, y: 0 }}
               exit={prefersReducedMotion ? undefined : { opacity: 0, y: -8 }}
               transition={{ duration: 0.18 }}
-              className="md:hidden max-w-6xl mx-auto mt-2 bg-[#0D0F14]/95 backdrop-blur-xl border border-[#222531] rounded-2xl p-3 space-y-2 shadow-2xl"
+              className="lg:hidden max-w-6xl mx-auto mt-2 bg-[#0D0F14]/95 backdrop-blur-xl border border-[#222531] rounded-2xl p-3 space-y-2 shadow-2xl"
             >
               <div className="flex flex-col space-y-1 text-sm text-[#A1A7B3]">
                 {[
