@@ -6,6 +6,7 @@ import { VynqroLogoMark } from '../Layout/Sidebar';
 import { EASE_OUT } from './motion';
 
 export const NAV_ITEMS = [
+  { id: 'product', label: 'Product' },
   { id: 'features', label: 'Features' },
   { id: 'story', label: 'Story' },
   { id: 'how-it-works', label: 'How it works' },
@@ -130,7 +131,7 @@ export const LandingNav: React.FC<LandingNavProps> = ({ onNavigate, onBookDemo }
           </Link>
           <Link
             to="/signup"
-            className="vq-press group inline-flex items-center gap-1.5 pl-4 pr-3 py-2 rounded-xl bg-[#F4F5F7] text-[#0A0B0F] text-[13px] font-medium hover:bg-white shadow-[0_8px_30px_-10px_rgba(203,199,232,0.6)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#CBC7E8]"
+            className="vq-press vq-btn-primary group inline-flex items-center gap-1.5 pl-4 pr-3 py-2 rounded-full text-[13px] font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-[#CBC7E8]"
           >
             Get Started
             <ArrowUpRight className="w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
@@ -204,7 +205,7 @@ export const LandingNav: React.FC<LandingNavProps> = ({ onNavigate, onBookDemo }
               </Link>
               <Link
                 to="/signup"
-                className="text-center py-3 rounded-xl bg-[#F4F5F7] text-[#0A0B0F] text-[14px] font-medium"
+                className="text-center py-3 rounded-xl vq-btn-primary text-[14px] font-medium"
               >
                 Get Started
               </Link>

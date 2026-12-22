@@ -2,7 +2,7 @@ import React, { useRef } from 'react';
 import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
 import { Sparkles, UserPlus, FolderKanban } from 'lucide-react';
 import { EASE_OUT, useSmoothProgress } from './motion';
-import { Eyebrow, RevealHeading } from './primitives';
+import { Reveal, RevealHeading } from './primitives';
 
 const STEPS = [
   {
@@ -22,73 +22,97 @@ const STEPS = [
   }
 ];
 
+/**
+ * Light chapter. A dark card grows from an inset tile to nearly full width as
+ * it scrolls into place, with a violet dome of light rising inside it. The
+ * three steps sit in the card and a progress line fills between them.
+ */
 export const HowItWorks: React.FC = () => {
   const reduced = useReducedMotion();
-  const ref = useRef<HTMLDivElement>(null);
-  const { scrollYProgress: raw } = useScroll({ target: ref, offset: ['start 0.75', 'end 0.55'] });
-  const scrollYProgress = useSmoothProgress(raw);
-  const fill = useTransform(scrollYProgress, [0, 1], [0, 1]);
+  const cardRef = useRef<HTMLDivElement>(null);
+  const stepsRef = useRef<HTMLOListElement>(null);
+
+  const { scrollYProgress: rawCard } = useScroll({ target: cardRef, offset: ['start end', 'start 0.25'] });
+  const cp = useSmoothProgress(rawCard);
+  const cardScale = useTransform(cp, [0, 1], [0.86, 1]);
+  const domeY = useTransform(cp, [0, 1], ['45%', '0%']);
+  const domeOpacity = useTransform(cp, [0.2, 1], [0, 1]);
+
+  const { scrollYProgress: rawSteps } = useScroll({ target: stepsRef, offset: ['start 0.8', 'end 0.55'] });
+  const fill = useSmoothProgress(rawSteps);
 
   return (
-    <section
-      id="how-it-works"
-      className="relative py-24 sm:py-32 px-4 sm:px-6 lg:px-8 bg-gradient-to-b from-transparent via-[#08090D] to-transparent scroll-mt-20"
-      aria-labelledby="vq-how-title"
-    >
-      <div className="max-w-6xl mx-auto">
-        <div className="text-center max-w-2xl mx-auto flex flex-col items-center">
-          <Eyebrow>How it works</Eyebrow>
-          <RevealHeading
-            id="vq-how-title"
-            text={'From sign-up to *clarity*\nin three steps.'}
-            className="mt-5 text-4xl sm:text-5xl lg:text-[56px] leading-[1.05] font-medium tracking-[-0.04em] text-[#F4F5F7]"
-          />
-        </div>
+    <div id="how-it-works" className="scroll-mt-20 px-4 sm:px-6 lg:px-8 pt-24 sm:pt-32 pb-16 sm:pb-24">
+      <div className="max-w-3xl mx-auto text-center flex flex-col items-center">
+        <Reveal className="text-[12px] uppercase tracking-[0.22em] text-[#6B6890]">How it works</Reveal>
+        <RevealHeading
+          id="vq-how-title"
+          tone="light"
+          text={'From sign-up to *clarity*\nin three steps.'}
+          className="vq-display mt-5 text-[34px] leading-[1.08] sm:text-[48px] lg:text-[56px] text-[#0B0C10]"
+        />
+        <Reveal delay={0.2} as="p" className="mt-6 text-[15px] sm:text-[16px] leading-relaxed text-[#5D6372] max-w-lg">
+          No spreadsheets to build and nothing to configure twice. You are set up in minutes.
+        </Reveal>
+      </div>
 
-        <div ref={ref} className="relative mt-16 sm:mt-24">
-          {/* connecting line (desktop horizontal) */}
-          <div className="hidden md:block absolute left-[16.66%] right-[16.66%] top-7 h-px bg-white/[0.07]" aria-hidden="true">
-            <motion.div
-              className="h-full bg-gradient-to-r from-[#7870B5] via-[#CBC7E8] to-[#34D399] origin-left"
-              style={reduced ? { scaleX: 1 } : { scaleX: fill }}
+      <div ref={cardRef} className="mt-14 sm:mt-20 max-w-7xl mx-auto">
+        <motion.div
+          className="relative rounded-[28px] sm:rounded-[40px] bg-[#07070B] overflow-hidden origin-top will-change-transform shadow-[0_40px_100px_-40px_rgba(36,30,90,0.55)]"
+          style={reduced ? undefined : { scale: cardScale }}
+        >
+          {/* dome of light */}
+          <motion.div
+            className="absolute left-1/2 bottom-0 w-[160%] sm:w-[120%] aspect-[2/1] -translate-x-1/2 pointer-events-none"
+            aria-hidden="true"
+            style={reduced ? undefined : { y: domeY, opacity: domeOpacity }}
+          >
+            <div
+              className="absolute inset-0 rounded-t-full"
+              style={{
+                background:
+                  'radial-gradient(ellipse 50% 100% at 50% 100%, rgba(139,127,240,0.55) 0%, rgba(115,102,227,0.22) 38%, rgba(7,7,11,0) 70%)',
+                boxShadow: 'inset 0 1px 0 rgba(203,199,232,0.45)'
+              }}
             />
-          </div>
-          {/* connecting line (mobile vertical) */}
-          <div className="md:hidden absolute left-7 top-7 bottom-7 w-px bg-white/[0.07]" aria-hidden="true">
-            <motion.div
-              className="w-full h-full bg-gradient-to-b from-[#7870B5] via-[#CBC7E8] to-[#34D399] origin-top"
-              style={reduced ? { scaleY: 1 } : { scaleY: fill }}
-            />
-          </div>
+          </motion.div>
+          <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/20 to-transparent" aria-hidden="true" />
 
-          <ol className="relative grid grid-cols-1 md:grid-cols-3 gap-10 md:gap-8">
+          <ol ref={stepsRef} className="relative grid grid-cols-1 md:grid-cols-3 gap-10 md:gap-6 px-6 sm:px-12 py-14 sm:py-20 lg:py-28">
+            {/* progress line (desktop) */}
+            <div className="hidden md:block absolute left-[calc(16.66%+8px)] right-[calc(16.66%+8px)] top-[calc(5rem+28px)] lg:top-[calc(7rem+28px)] h-px bg-white/[0.08]" aria-hidden="true">
+              <motion.div
+                className="h-full bg-gradient-to-r from-[#7366E3] via-[#CBC7E8] to-[#34D399] origin-left"
+                style={reduced ? { scaleX: 1 } : { scaleX: fill }}
+              />
+            </div>
             {STEPS.map((s, i) => {
               const Icon = s.icon;
               return (
                 <motion.li
                   key={s.title}
-                  initial={reduced ? false : { opacity: 0, y: 24 }}
-                  whileInView={{ opacity: 1, y: 0 }}
+                  initial={reduced ? false : { opacity: 0, y: 28, filter: 'blur(8px)' }}
+                  whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
                   viewport={{ once: true, amount: 0.5 }}
-                  transition={{ duration: reduced ? 0 : 0.7, delay: reduced ? 0 : 0.15 * i, ease: EASE_OUT }}
+                  transition={{ duration: reduced ? 0 : 0.9, delay: reduced ? 0 : 0.15 * i, ease: EASE_OUT }}
                   className="relative flex md:flex-col md:items-center md:text-center gap-5 md:gap-0"
                 >
-                  <div className="relative z-10 w-14 h-14 flex-shrink-0 rounded-2xl vq-glass-strong flex items-center justify-center">
+                  <div className="relative z-10 w-14 h-14 flex-shrink-0 rounded-2xl bg-[#12121A] border border-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] flex items-center justify-center">
                     <Icon className="w-5 h-5 text-[#E4E2F4]" strokeWidth={1.6} />
-                    <span className="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-[#060709] border border-white/10 text-[10px] text-[#A8A3C9] flex items-center justify-center tabular-nums">
+                    <span className="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-[#7366E3] text-[10px] text-white flex items-center justify-center tabular-nums">
                       {i + 1}
                     </span>
                   </div>
-                  <div className="md:mt-7">
-                    <h3 className="text-[19px] font-medium tracking-[-0.02em] text-[#F4F5F7]">{s.title}</h3>
-                    <p className="mt-2.5 text-[14px] leading-relaxed text-[#8E95A2] md:max-w-[280px] md:mx-auto">{s.body}</p>
+                  <div className="md:mt-8">
+                    <h3 className="vq-display text-[20px] text-[#F4F5F7]">{s.title}</h3>
+                    <p className="mt-2.5 text-[14px] leading-relaxed text-[#9BA1AD] md:max-w-[280px] md:mx-auto">{s.body}</p>
                   </div>
                 </motion.li>
               );
             })}
           </ol>
-        </div>
+        </motion.div>
       </div>
-    </section>
+    </div>
   );
 };

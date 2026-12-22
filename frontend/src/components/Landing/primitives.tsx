@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { animate, motion, useInView, useReducedMotion } from 'framer-motion';
-import { EASE_OUT, fadeUp, maskRise, stagger, VIEWPORT_ONCE } from './motion';
+import { EASE_OUT, fadeUp, stagger, VIEWPORT_ONCE, wordReveal } from './motion';
 
 /** Small uppercase label that introduces a section. */
 export const Eyebrow: React.FC<{ children: React.ReactNode; className?: string }> = ({
@@ -18,8 +18,9 @@ export const Eyebrow: React.FC<{ children: React.ReactNode; className?: string }
 type HeadingTag = 'h1' | 'h2' | 'h3';
 
 /**
- * Display heading whose words rise out of a mask in sequence when scrolled into view.
- * Wrap a word in `*asterisks*` to render it as the serif italic accent.
+ * Display heading revealed word by word: each word sharpens from a soft blur,
+ * lifts slightly and brightens, left to right, when scrolled into view.
+ * Wrap a word in `*asterisks*` to render it with the violet accent gradient.
  */
 export const RevealHeading: React.FC<{
   text: string;
@@ -30,7 +31,10 @@ export const RevealHeading: React.FC<{
   /** With `immediate`, holds the animation until true (e.g. until fonts are ready). */
   play?: boolean;
   id?: string;
-}> = ({ text, as = 'h2', className = '', delay = 0, immediate = false, play = true, id }) => {
+  /** Accent style for *words*: 'dark' sections use a light lavender gradient, 'light' a deep violet. */
+  tone?: 'dark' | 'light';
+  gap?: number;
+}> = ({ text, as = 'h2', className = '', delay = 0, immediate = false, play = true, id, tone = 'dark', gap = 0.07 }) => {
   const reduced = useReducedMotion();
   const Tag = motion[as];
   const lines = text.split('\n');
@@ -41,7 +45,7 @@ export const RevealHeading: React.FC<{
       className={className}
       initial="hidden"
       {...(immediate ? { animate: play ? 'visible' : 'hidden' } : { whileInView: 'visible', viewport: VIEWPORT_ONCE })}
-      variants={stagger(reduced, 0.06, delay)}
+      variants={stagger(reduced, gap, delay)}
       aria-label={text.replace(/\*/g, '').replace(/\n/g, ' ')}
     >
       {lines.map((line, li) => (
@@ -50,17 +54,15 @@ export const RevealHeading: React.FC<{
             const accent = /^\*[^*]+\*[.,!?;:]*$/.test(raw);
             const word = raw.replace(/\*/g, '');
             return (
-              <span
+              <motion.span
                 key={`${li}-${wi}`}
-                className="inline-block overflow-hidden align-bottom pb-[0.08em] -mb-[0.08em] mr-[0.24em] last:mr-0"
+                variants={wordReveal(reduced)}
+                className={`inline-block mr-[0.24em] last:mr-0 will-change-[transform,opacity,filter] ${
+                  accent ? (tone === 'dark' ? 'vq-accent-dark' : 'vq-accent-light') : ''
+                }`}
               >
-                <motion.span
-                  variants={maskRise(reduced)}
-                  className={`inline-block ${accent ? 'vq-serif text-[#CBC7E8]' : ''}`}
-                >
-                  {word}
-                </motion.span>
-              </span>
+                {word}
+              </motion.span>
             );
           })}
         </span>

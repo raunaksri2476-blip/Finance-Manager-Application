@@ -2,8 +2,10 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useReducedMotion } from 'framer-motion';
 import { LandingNav } from '../components/Landing/LandingNav';
 import { CinematicHero } from '../components/Landing/CinematicHero';
-import { ScrollStatement } from '../components/Landing/ScrollStatement';
-import { InteractiveFeatures } from '../components/Landing/InteractiveFeatures';
+import { ProductIntro } from '../components/Landing/ProductIntro';
+import { FeatureBento } from '../components/Landing/FeatureBento';
+import { SectionPanel } from '../components/Landing/SectionPanel';
+import { IntroLoader, shouldPlayIntro } from '../components/Landing/IntroLoader';
 import { FinancialStory } from '../components/Landing/FinancialStory';
 import { HowItWorks } from '../components/Landing/HowItWorks';
 import { SecuritySection } from '../components/Landing/SecuritySection';
@@ -19,6 +21,8 @@ import { BookDemoModal } from '../components/Landing/BookDemoModal';
 export const LandingPage: React.FC = () => {
   const reduced = useReducedMotion();
   const [bookDemoOpen, setBookDemoOpen] = useState(false);
+  const [introPlaying, setIntroPlaying] = useState(shouldPlayIntro);
+  const endIntro = useCallback(() => setIntroPlaying(false), []);
 
   const openDemo = useCallback(() => setBookDemoOpen(true), []);
   const closeDemo = useCallback(() => setBookDemoOpen(false), []);
@@ -55,18 +59,30 @@ export const LandingPage: React.FC = () => {
 
       <LandingNav onNavigate={scrollToSection} onBookDemo={openDemo} />
 
-      <main>
-        <CinematicHero onBookDemo={openDemo} />
-        <ScrollStatement />
-        <InteractiveFeatures />
-        <FinancialStory />
-        <HowItWorks />
-        <SecuritySection />
-        <FaqSection onBookDemo={openDemo} />
-        <FinalCta onBookDemo={openDemo} />
-      </main>
+      {introPlaying && <IntroLoader onDone={endIntro} />}
 
-      <LandingFooter onNavigate={scrollToSection} onBookDemo={openDemo} />
+      <main>
+        {/* Dark hero stays pinned while the first light chapter rises over it */}
+        <CinematicHero onBookDemo={openDemo} ready={!introPlaying}>
+          <ProductIntro />
+        </CinematicHero>
+
+        <SectionPanel tone="dark" id="features" labelledBy="vq-features-title">
+          <FeatureBento />
+          <FinancialStory />
+        </SectionPanel>
+
+        <SectionPanel tone="light" ariaLabel="How it works and security">
+          <HowItWorks />
+          <SecuritySection />
+        </SectionPanel>
+
+        <SectionPanel tone="dark" ariaLabel="Questions and get started">
+          <FaqSection onBookDemo={openDemo} />
+          <FinalCta onBookDemo={openDemo} />
+          <LandingFooter onNavigate={scrollToSection} onBookDemo={openDemo} />
+        </SectionPanel>
+      </main>
 
       <BookDemoModal isOpen={bookDemoOpen} onClose={closeDemo} />
     </div>

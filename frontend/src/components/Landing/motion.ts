@@ -25,6 +25,19 @@ export const stagger = (reduced: boolean | null, gap = 0.08, delay = 0): Variant
   }
 });
 
+/** Word reveal used by display headings: blur → sharp, slight lift, fade in. */
+export const wordReveal = (reduced: boolean | null): Variants => ({
+  hidden: reduced ? { opacity: 1, y: 0, filter: 'blur(0px)' } : { opacity: 0, y: '0.32em', filter: 'blur(10px)' },
+  visible: {
+    opacity: 1,
+    y: '0em',
+    filter: 'blur(0px)',
+    transition: reduced
+      ? { duration: 0 }
+      : { duration: 1.05, ease: [0.16, 1, 0.3, 1], filter: { duration: 0.8, ease: [0.25, 1, 0.5, 1] } }
+  }
+});
+
 /** Masked line/word rise used for display typography. */
 export const maskRise = (reduced: boolean | null): Variants => ({
   hidden: reduced ? { y: '0%', opacity: 1 } : { y: '110%', opacity: 0 },

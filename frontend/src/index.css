@@ -76,11 +76,28 @@ body {
 }
 
 /* ───────────── Public marketing landing page (scoped .vq-*) ───────────── */
-.vq-serif {
-  font-family: 'Instrument Serif', 'Times New Roman', serif;
-  font-style: italic;
-  font-weight: 400;
-  letter-spacing: -0.01em;
+
+.vq-display {
+  font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, sans-serif;
+  font-weight: 500;
+  letter-spacing: -0.035em;
+  font-feature-settings: 'ss01' on, 'cv11' on;
+}
+.vq-body {
+  font-family: 'Inter', -apple-system, sans-serif;
+  letter-spacing: -0.006em;
+}
+.vq-accent-dark {
+  background: linear-gradient(100deg, #E9E6FF 0%, #B9B2F0 45%, #8B7FF0 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.vq-accent-light {
+  background: linear-gradient(100deg, #5B4FD6 0%, #7C6FF0 60%, #9B8CF5 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
 .vq-glass {
@@ -176,6 +193,73 @@ body {
   }
 }
 
+/* Buttons */
+.vq-btn-primary {
+  color: #fff;
+  background: linear-gradient(180deg, #9C92F7 0%, #7366E3 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 0 0 1px rgba(124, 111, 240, 0.6),
+    0 14px 40px -12px rgba(124, 111, 240, 0.75);
+}
+.vq-btn-primary:hover {
+  background: linear-gradient(180deg, #A79EF9 0%, #7C70EA 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    0 0 0 1px rgba(124, 111, 240, 0.7),
+    0 18px 50px -12px rgba(124, 111, 240, 0.9);
+}
+.vq-btn-ink {
+  color: #fff;
+  background: #0B0C10;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 10px 30px -12px rgba(11, 12, 16, 0.6);
+}
+.vq-btn-ink:hover { background: #1A1C24; }
+
+/* Light sections */
+.vq-light {
+  background: #F5F5F8;
+  color: #0B0C10;
+}
+.vq-light-card {
+  background: #FFFFFF;
+  border: 1px solid rgba(11, 12, 16, 0.07);
+  box-shadow: 0 1px 2px rgba(11, 12, 16, 0.04), 0 24px 60px -32px rgba(36, 30, 90, 0.25);
+}
+
+.vq-lift-light {
+  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 420ms ease, border-color 300ms ease;
+}
+@media (hover: hover) {
+  .vq-lift-light:hover {
+    transform: translate3d(0, -2px, 0);
+    border-color: rgba(115, 102, 227, 0.25);
+    box-shadow: 0 1px 2px rgba(11, 12, 16, 0.05), 0 22px 44px -24px rgba(60, 48, 160, 0.35);
+  }
+}
+
+/* Dark bento card with cursor spotlight (position via --mx/--my) */
+.vq-bento {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.035) 0%, rgba(255, 255, 255, 0.015) 100%), #0B0C11;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  transition: border-color 300ms ease;
+}
+.vq-bento::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 400ms ease;
+  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 0%), rgba(139, 127, 240, 0.12), transparent 60%);
+}
+@media (hover: hover) {
+  .vq-bento:hover { border-color: rgba(203, 199, 232, 0.16); }
+  .vq-bento:hover::before { opacity: 1; }
+}
+
 /* Paint containment for heavy decorative layers */
 .vq-contain { contain: layout paint; }
 
@@ -194,7 +278,7 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .vq-marquee { animation: none; }
-  .vq-press:hover, .vq-press:active, .vq-lift:hover { transform: none; }
+  .vq-press:hover, .vq-press:active, .vq-lift:hover, .vq-lift-light:hover { transform: none; }
 }
 
 /* Respect user reduced motion preferences */

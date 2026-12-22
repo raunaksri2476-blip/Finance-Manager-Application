@@ -32,18 +32,14 @@ export const FaqSection: React.FC<{ onBookDemo: () => void }> = ({ onBookDemo })
   const [open, setOpen] = useState<number | null>(0);
 
   return (
-    <section
-      id="faq"
-      className="relative py-24 sm:py-32 px-4 sm:px-6 lg:px-8 bg-gradient-to-b from-transparent via-[#08090D] to-transparent scroll-mt-20"
-      aria-labelledby="vq-faq-title"
-    >
+    <div id="faq" className="relative pt-24 sm:pt-32 pb-16 sm:pb-24 px-4 sm:px-6 lg:px-8 scroll-mt-20">
       <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16">
-        <div className="lg:col-span-5">
+        <div className="lg:col-span-4 lg:sticky lg:top-28 self-start">
           <Eyebrow>FAQ</Eyebrow>
           <RevealHeading
             id="vq-faq-title"
             text={'Questions,\n*answered* clearly.'}
-            className="mt-5 text-4xl sm:text-5xl leading-[1.05] font-medium tracking-[-0.04em] text-[#F4F5F7]"
+            className="vq-display mt-5 text-[34px] leading-[1.08] sm:text-[46px] text-[#F4F5F7]"
           />
           <Reveal delay={0.15} as="p" className="mt-5 text-[15px] leading-relaxed text-[#8E95A2] max-w-sm">
             Still curious? We are happy to walk you through VYNQRO personally.
@@ -59,13 +55,22 @@ export const FaqSection: React.FC<{ onBookDemo: () => void }> = ({ onBookDemo })
           </Reveal>
         </div>
 
-        <div className="lg:col-span-7 divide-y divide-white/[0.06] border-y border-white/[0.06]">
+        <div className="lg:col-span-8 space-y-3">
           {FAQ_ITEMS.map((item, i) => {
             const isOpen = open === i;
             const panelId = `vq-faq-panel-${i}`;
             const btnId = `vq-faq-btn-${i}`;
             return (
-              <div key={item.q}>
+              <motion.div
+                key={item.q}
+                initial={reduced ? false : { opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.6 }}
+                transition={{ duration: reduced ? 0 : 0.7, delay: reduced ? 0 : 0.06 * i, ease: EASE_OUT }}
+                className={`rounded-2xl border transition-colors duration-300 ${
+                  isOpen ? 'bg-white/[0.04] border-white/[0.1]' : 'bg-white/[0.015] border-white/[0.06] hover:border-white/[0.1]'
+                }`}
+              >
                 <h3>
                   <button
                     id={btnId}
@@ -73,10 +78,10 @@ export const FaqSection: React.FC<{ onBookDemo: () => void }> = ({ onBookDemo })
                     aria-expanded={isOpen}
                     aria-controls={panelId}
                     onClick={() => setOpen(isOpen ? null : i)}
-                    className="group w-full flex items-center justify-between gap-6 py-6 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8B85B8]/70 rounded-lg"
+                    className="group w-full flex items-center justify-between gap-6 px-5 sm:px-7 py-5 sm:py-6 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8B85B8]/70 rounded-2xl"
                   >
                     <span
-                      className={`text-[16px] sm:text-[18px] font-medium tracking-[-0.01em] transition-colors ${
+                      className={`vq-display text-[16px] sm:text-[18px] transition-colors ${
                         isOpen ? 'text-[#F4F5F7]' : 'text-[#C4C8D0] group-hover:text-[#F4F5F7]'
                       }`}
                     >
@@ -106,15 +111,15 @@ export const FaqSection: React.FC<{ onBookDemo: () => void }> = ({ onBookDemo })
                       transition={{ duration: reduced ? 0 : 0.4, ease: EASE_OUT }}
                       className="overflow-hidden"
                     >
-                      <p className="pb-6 pr-12 text-[14.5px] leading-relaxed text-[#8E95A2]">{item.a}</p>
+                      <p className="px-5 sm:px-7 pb-6 pr-14 text-[14.5px] leading-relaxed text-[#8E95A2]">{item.a}</p>
                     </motion.div>
                   )}
                 </AnimatePresence>
-              </div>
+              </motion.div>
             );
           })}
         </div>
       </div>
-    </section>
+    </div>
   );
 };

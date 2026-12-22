@@ -175,6 +175,74 @@ const Chart: React.FC<{ line: MotionValue<number> | null; activeIndex: number }>
   );
 };
 
+/**
+ * A planet-like sphere rises from below the fold with a violet rim light while
+ * the statement above it sharpens in. Only transform and opacity animate; the
+ * gradients are painted once.
+ */
+const StorySphere: React.FC = () => {
+  const reduced = useReducedMotion();
+  const ref = useRef<HTMLDivElement>(null);
+  const { scrollYProgress: raw } = useScroll({ target: ref, offset: ['start end', 'end start'] });
+  const p = useSmoothProgress(raw);
+  const y = useTransform(p, [0, 0.55], ['38%', '0%']);
+  const scale = useTransform(p, [0, 0.55], [0.86, 1]);
+  const glow = useTransform(p, [0.1, 0.5], [0, 1]);
+
+  return (
+    <div ref={ref} className="relative overflow-hidden pt-24 sm:pt-32">
+      <div className="relative z-10 max-w-3xl mx-auto px-4 text-center flex flex-col items-center">
+        <Eyebrow>The financial story</Eyebrow>
+        <RevealHeading
+          text={'Small decisions, made calmly,\n*compound* into wealth.'}
+          className="vq-display mt-5 text-[30px] leading-[1.1] sm:text-[46px] lg:text-[54px] text-[#F4F5F7]"
+        />
+        <p className="mt-6 text-[15px] sm:text-[16px] leading-relaxed text-[#8E95A2] max-w-lg">
+          VYNQRO keeps every number in the same frame, so progress becomes something you can see, month after month.
+        </p>
+      </div>
+      <div className="relative h-[300px] sm:h-[420px] lg:h-[480px] mt-6 pointer-events-none" aria-hidden="true">
+        <motion.div
+          className="absolute left-1/2 top-0 w-[900px] sm:w-[1200px] lg:w-[1500px] aspect-square -ml-[450px] sm:-ml-[600px] lg:-ml-[750px]"
+          style={reduced ? undefined : { y, scale }}
+        >
+          {/* rim halo */}
+          <motion.div
+            className="absolute -inset-[6%] rounded-full"
+            style={{
+              background:
+                'radial-gradient(closest-side, rgba(139,127,240,0) 86%, rgba(139,127,240,0.55) 93%, rgba(139,127,240,0) 100%)',
+              ...(reduced ? {} : { opacity: glow })
+            }}
+          />
+          {/* body */}
+          <div
+            className="absolute inset-0 rounded-full"
+            style={{
+              background:
+                'radial-gradient(circle at 50% 0%, #1A1830 0%, #0D0C16 22%, #060709 48%)',
+              boxShadow: 'inset 0 2px 0 rgba(203,199,232,0.55), inset 0 24px 60px -20px rgba(139,127,240,0.55)'
+            }}
+          />
+          {/* surface grid */}
+          <div
+            className="absolute inset-0 rounded-full opacity-[0.35]"
+            style={{
+              backgroundImage:
+                'radial-gradient(circle at 50% 0%, rgba(203,199,232,0.25) 0%, rgba(0,0,0,0) 40%), repeating-radial-gradient(circle at 50% 120%, rgba(255,255,255,0) 0 46px, rgba(255,255,255,0.05) 46px 47px)',
+              WebkitMaskImage: 'linear-gradient(180deg, #000 0%, transparent 35%)',
+              maskImage: 'linear-gradient(180deg, #000 0%, transparent 35%)'
+            }}
+          />
+        </motion.div>
+        <div className="absolute inset-x-0 bottom-0 h-48 bg-gradient-to-b from-transparent to-[#060709]" />
+        {/* emerald horizon spark */}
+        <div className="absolute left-1/2 top-[2px] -translate-x-1/2 w-40 h-px bg-gradient-to-r from-transparent via-[#34D399]/70 to-transparent" />
+      </div>
+    </div>
+  );
+};
+
 export const FinancialStory: React.FC = () => {
   const reduced = useReducedMotion();
   const ref = useRef<HTMLDivElement>(null);
@@ -190,10 +258,10 @@ export const FinancialStory: React.FC = () => {
 
   const header = (
     <div className="max-w-2xl">
-      <Eyebrow>The financial story</Eyebrow>
+      <Eyebrow>Twelve months</Eyebrow>
       <RevealHeading
-        text={'Twelve months from now,\nyou will *thank* yourself.'}
-        className="mt-5 text-4xl sm:text-5xl lg:text-[56px] leading-[1.05] font-medium tracking-[-0.04em] text-[#F4F5F7]"
+        text={'A year from now,\nyou will *thank* yourself.'}
+        className="vq-display mt-5 text-[34px] leading-[1.08] sm:text-[48px] lg:text-[52px] text-[#F4F5F7]"
       />
     </div>
   );
@@ -228,8 +296,9 @@ export const FinancialStory: React.FC = () => {
 
   if (reduced) {
     return (
-      <section id="story" className="relative py-24 sm:py-32 px-4 sm:px-6 lg:px-8 scroll-mt-20">
-        <div className="max-w-6xl mx-auto">
+      <section id="story" className="relative scroll-mt-20" aria-label="The financial story">
+        <StorySphere />
+        <div className="max-w-6xl mx-auto py-24 sm:py-32 px-4 sm:px-6 lg:px-8">
           {header}
           {stacked}
         </div>
@@ -241,8 +310,9 @@ export const FinancialStory: React.FC = () => {
 
   return (
     <section id="story" className="relative scroll-mt-20" aria-label="The financial story">
+      <StorySphere />
       {/* Mobile & tablet */}
-      <div className="lg:hidden py-24 sm:py-32 px-4 sm:px-6">
+      <div className="lg:hidden pt-4 pb-24 sm:pb-32 px-4 sm:px-6">
         <div className="max-w-3xl mx-auto">
           {header}
           {stacked}
@@ -276,7 +346,7 @@ export const FinancialStory: React.FC = () => {
                     exit={{ opacity: 0, y: -10, transition: { duration: 0.22, ease: [0.4, 0, 1, 1] } }}
                   >
                     <div className="text-[12px] uppercase tracking-[0.22em] text-[#8B85B8]">{chapter.month}</div>
-                    <h3 className="mt-3 text-[34px] leading-tight font-medium tracking-[-0.03em] text-[#F4F5F7]">
+                    <h3 className="vq-display mt-3 text-[32px] leading-tight text-[#F4F5F7]">
                       {chapter.title}
                     </h3>
                     <p className="mt-4 text-[15px] leading-relaxed text-[#8E95A2] max-w-md">{chapter.body}</p>

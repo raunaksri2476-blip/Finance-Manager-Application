@@ -39,6 +39,7 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({ onNavigate, onBook
             <div className="text-[11px] uppercase tracking-[0.2em] text-[#5F6672]">Product</div>
             <ul className="space-y-3">
               {[
+                ['product', 'Product'],
                 ['features', 'Features'],
                 ['story', 'Story'],
                 ['how-it-works', 'How it works'],
