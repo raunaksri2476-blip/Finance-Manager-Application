@@ -137,18 +137,18 @@ export const CinematicHero: React.FC<CinematicHeroProps> = ({ onBookDemo }) => {
       </div>
 
       {/* ── Floating product fragments (desktop) ── */}
-      <div className="absolute inset-0 hidden lg:block pointer-events-none">
-        <div className="relative max-w-7xl h-full mx-auto">
-          <Floater className="left-[2%] top-[24%]" depth={1} delay={1.0} scroll={scrollYProgress} px={px} py={py} reduced={reduced}>
+      <div className="absolute inset-0 hidden xl:block pointer-events-none">
+        <div className="relative max-w-[1500px] h-full mx-auto scale-[0.88] 2xl:scale-100 origin-center">
+          <Floater className="left-[1%] top-[18%]" depth={1} delay={1.0} scroll={scrollYProgress} px={px} py={py} reduced={reduced}>
             <SavingsFragment className="-rotate-[4deg]" />
           </Floater>
-          <Floater className="left-[6%] bottom-[14%]" depth={0.6} delay={1.2} bob={6} scroll={scrollYProgress} px={px} py={py} reduced={reduced}>
+          <Floater className="left-[3%] bottom-[12%]" depth={0.6} delay={1.2} bob={6} scroll={scrollYProgress} px={px} py={py} reduced={reduced}>
             <GoalFragment className="rotate-[3deg]" />
           </Floater>
-          <Floater className="right-[3%] top-[22%]" depth={0.8} delay={1.1} scroll={scrollYProgress} px={px} py={py} reduced={reduced}>
+          <Floater className="right-[1%] top-[17%]" depth={0.8} delay={1.1} scroll={scrollYProgress} px={px} py={py} reduced={reduced}>
             <BudgetRingFragment className="rotate-[4deg]" />
           </Floater>
-          <Floater className="right-[5%] bottom-[16%]" depth={1.2} delay={1.3} bob={10} scroll={scrollYProgress} px={px} py={py} reduced={reduced}>
+          <Floater className="right-[3%] bottom-[13%]" depth={1.2} delay={1.3} bob={10} scroll={scrollYProgress} px={px} py={py} reduced={reduced}>
             <TransactionFragment className="-rotate-[2deg]" />
           </Floater>
         </div>
@@ -229,7 +229,7 @@ export const CinematicHero: React.FC<CinematicHeroProps> = ({ onBookDemo }) => {
           animate="visible"
           custom={1.3}
           variants={reveal}
-          className="lg:hidden mt-14 relative w-full max-w-md h-[200px] sm:h-[210px]"
+          className="xl:hidden mt-14 relative w-full max-w-md h-[200px] sm:h-[210px]"
           aria-hidden="true"
         >
           <SavingsFragment className="absolute left-0 top-0 -rotate-[4deg] scale-[0.92] sm:scale-100 origin-top-left" />
