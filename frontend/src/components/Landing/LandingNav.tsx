@@ -67,12 +67,12 @@ export const LandingNav: React.FC<LandingNavProps> = ({ onNavigate, onBookDemo }
   return (
     <header className="fixed inset-x-0 top-0 z-50 px-3 sm:px-6 pt-3 sm:pt-4">
       <motion.div
-        initial={reduced ? false : { opacity: 0, y: -16 }}
-        animate={{ opacity: 1, y: 0 }}
+        initial={reduced ? false : { opacity: 0, transform: 'translate3d(0px, -16px, 0)' }}
+        animate={{ opacity: 1, transform: 'translate3d(0px, 0px, 0)' }}
         transition={{ duration: reduced ? 0 : 0.8, delay: reduced ? 0 : 0.15, ease: EASE_OUT }}
-        className={`relative max-w-6xl mx-auto h-14 rounded-2xl px-3 sm:px-4 flex items-center justify-between gap-4 transition-[background-color,border-color,box-shadow,backdrop-filter] duration-500 ease-out ${
+        className={`relative max-w-6xl mx-auto h-14 rounded-2xl px-3 sm:px-4 flex items-center justify-between gap-4 transition-[background-color,border-color,box-shadow] duration-500 ease-out ${
           scrolled
-            ? 'bg-[#0A0B0F]/75 border border-white/[0.07] shadow-[0_12px_40px_-12px_rgba(0,0,0,0.8)] backdrop-blur-xl'
+            ? 'bg-[#0B0C11]/[0.94] border border-white/[0.07] shadow-[0_10px_30px_-14px_rgba(0,0,0,0.8)]'
             : 'bg-transparent border border-transparent'
         }`}
       >
@@ -165,9 +165,9 @@ export const LandingNav: React.FC<LandingNavProps> = ({ onNavigate, onBookDemo }
         {open && (
           <motion.div
             id="vq-mobile-menu"
-            initial={reduced ? false : { opacity: 0, y: -10, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={reduced ? undefined : { opacity: 0, y: -10, scale: 0.98 }}
+            initial={reduced ? false : { opacity: 0, transform: 'translate3d(0px, -10px, 0) scale(0.98)' }}
+            animate={{ opacity: 1, transform: 'translate3d(0px, 0px, 0) scale(1)' }}
+            exit={reduced ? undefined : { opacity: 0, transform: 'translate3d(0px, -10px, 0) scale(0.98)' }}
             transition={{ duration: 0.25, ease: EASE_OUT }}
             className="lg:hidden max-w-6xl mx-auto mt-2 rounded-2xl p-2 vq-glass-strong origin-top"
           >
@@ -177,8 +177,8 @@ export const LandingNav: React.FC<LandingNavProps> = ({ onNavigate, onBookDemo }
                   key={item.id}
                   type="button"
                   onClick={() => go(item.id)}
-                  initial={reduced ? false : { opacity: 0, x: -8 }}
-                  animate={{ opacity: 1, x: 0 }}
+                  initial={reduced ? false : { opacity: 0, transform: 'translate3d(-8px, 0px, 0)' }}
+                  animate={{ opacity: 1, transform: 'translate3d(0px, 0px, 0)' }}
                   transition={{ delay: reduced ? 0 : 0.04 * i, duration: 0.3, ease: EASE_OUT }}
                   className="text-left px-4 py-3 rounded-xl text-[15px] text-[#D1D5DB] hover:bg-white/[0.05] hover:text-white"
                 >

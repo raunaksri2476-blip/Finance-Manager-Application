@@ -58,7 +58,7 @@ export const HowItWorks: React.FC = () => {
 
       <div ref={cardRef} className="mt-14 sm:mt-20 max-w-7xl mx-auto">
         <motion.div
-          className="relative rounded-[28px] sm:rounded-[40px] bg-[#07070B] overflow-hidden origin-top will-change-transform shadow-[0_40px_100px_-40px_rgba(36,30,90,0.55)]"
+          className="relative rounded-[28px] sm:rounded-[40px] bg-[#07070B] overflow-hidden origin-top will-change-transform shadow-[0_30px_60px_-30px_rgba(36,30,90,0.5)]"
           style={reduced ? undefined : { scale: cardScale }}
         >
           {/* dome of light */}
@@ -91,8 +91,8 @@ export const HowItWorks: React.FC = () => {
               return (
                 <motion.li
                   key={s.title}
-                  initial={reduced ? false : { opacity: 0, y: 28, filter: 'blur(8px)' }}
-                  whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+                  initial={reduced ? false : { opacity: 0, transform: 'translate3d(0px, 28px, 0)' }}
+                  whileInView={{ opacity: 1, transform: 'translate3d(0px, 0px, 0)' }}
                   viewport={{ once: true, amount: 0.5 }}
                   transition={{ duration: reduced ? 0 : 0.9, delay: reduced ? 0 : 0.15 * i, ease: EASE_OUT }}
                   className="relative flex md:flex-col md:items-center md:text-center gap-5 md:gap-0"

@@ -104,8 +104,8 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({ onNavigate, onBook
 
         {/* Oversized wordmark */}
         <motion.div
-          initial={reduced ? false : { opacity: 0, y: 40 }}
-          whileInView={{ opacity: 1, y: 0 }}
+          initial={reduced ? false : { opacity: 0, transform: 'translate3d(0px, 40px, 0)' }}
+          whileInView={{ opacity: 1, transform: 'translate3d(0px, 0px, 0)' }}
           viewport={{ once: true, amount: 0.3 }}
           transition={{ duration: reduced ? 0 : 1.2, ease: EASE_OUT }}
           className="mt-20 select-none text-center font-semibold tracking-[0.04em] leading-none text-[17vw] lg:text-[200px]"

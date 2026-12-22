@@ -57,7 +57,7 @@ export const RevealHeading: React.FC<{
               <motion.span
                 key={`${li}-${wi}`}
                 variants={wordReveal(reduced)}
-                className={`inline-block mr-[0.24em] last:mr-0 will-change-[transform,opacity,filter] ${
+                className={`inline-block mr-[0.24em] last:mr-0 ${
                   accent ? (tone === 'dark' ? 'vq-accent-dark' : 'vq-accent-light') : ''
                 }`}
               >
@@ -165,8 +165,8 @@ export const ProgressBar: React.FC<{
       <motion.div
         className="h-full rounded-full"
         style={{ background: color, transformOrigin: 'left' }}
-        initial={reduced ? { scaleX: value / 100 } : { scaleX: 0 }}
-        whileInView={{ scaleX: value / 100 }}
+        initial={reduced ? { transform: `scaleX(${value / 100})` } : { transform: 'scaleX(0)' }}
+        whileInView={{ transform: `scaleX(${value / 100})` }}
         viewport={{ once: true, amount: 0.6 }}
         transition={reduced ? { duration: 0 } : { duration: 1.2, delay, ease: EASE_OUT }}
       />

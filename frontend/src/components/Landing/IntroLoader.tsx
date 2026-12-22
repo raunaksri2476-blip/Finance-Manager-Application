@@ -77,8 +77,8 @@ export const IntroLoader: React.FC<{ onDone: () => void }> = ({ onDone }) => {
               {LETTERS.map((l, i) => (
                 <motion.span
                   key={i}
-                  initial={{ opacity: 0, y: 10, filter: 'blur(8px)' }}
-                  animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+                  initial={{ opacity: 0, transform: 'translate3d(0px, 10px, 0)' }}
+                  animate={{ opacity: 1, transform: 'translate3d(0px, 0px, 0)' }}
                   transition={{ duration: 0.7, delay: 0.25 + i * 0.06, ease: [0.16, 1, 0.3, 1] }}
                 >
                   {l}

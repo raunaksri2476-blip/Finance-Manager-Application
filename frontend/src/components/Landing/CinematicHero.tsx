@@ -81,7 +81,7 @@ const CoreComposition: React.FC<{ play: boolean; active: boolean; reduced: boole
               strokeDasharray="0.06 1"
               initial={{ strokeDashoffset: 0.06 }}
               animate={{ strokeDashoffset: -1 }}
-              transition={{ duration: 2.8, delay: 2 + i * 0.45, repeat: Infinity, repeatDelay: 1.6, ease: [0.45, 0, 0.55, 1] }}
+              transition={{ duration: 2.8, delay: 2 + i * 0.45, ease: [0.45, 0, 0.55, 1] }}
             />
           )}
         </g>
@@ -97,8 +97,8 @@ const CoreComposition: React.FC<{ play: boolean; active: boolean; reduced: boole
           style={{ left: pct(n.x, VB_W), top: pct(n.y, VB_H) }}
         >
           <motion.div
-            initial={reduced ? false : { opacity: 0, scale: 0.7 }}
-            animate={play ? { opacity: 1, scale: 1 } : undefined}
+            initial={reduced ? false : { opacity: 0, transform: 'translate3d(0px, 0px, 0) scale(0.7)' }}
+            animate={play ? { opacity: 1, transform: 'translate3d(0px, 0px, 0) scale(1)' } : undefined}
             transition={{ duration: reduced ? 0 : 0.9, delay: reduced ? 0 : 1.2 + i * 0.07, ease: [0.16, 1, 0.3, 1] }}
             className="flex items-center gap-2 rounded-xl sm:rounded-2xl bg-[#0E1016] border border-white/[0.08] p-1 sm:pl-2 sm:pr-3 sm:py-2 shadow-[0_10px_30px_-12px_rgba(0,0,0,0.9)]"
           >
@@ -116,8 +116,8 @@ const CoreComposition: React.FC<{ play: boolean; active: boolean; reduced: boole
       style={{ left: pct(CORE.x, VB_W), top: pct(CORE.y, VB_H) }}
     >
       <motion.div
-        initial={reduced ? false : { opacity: 0, scale: 0.8 }}
-        animate={play ? { opacity: 1, scale: 1 } : undefined}
+        initial={reduced ? false : { opacity: 0, transform: 'translate3d(0px, 0px, 0) scale(0.8)' }}
+        animate={play ? { opacity: 1, transform: 'translate3d(0px, 0px, 0) scale(1)' } : undefined}
         transition={{ duration: reduced ? 0 : 1.1, delay: reduced ? 0 : 0.75, ease: [0.16, 1, 0.3, 1] }}
         className="relative w-[52px] h-[52px] sm:w-[96px] sm:h-[96px] rounded-[16px] sm:rounded-[26px] bg-gradient-to-b from-[#1A1C26] to-[#0D0E13] border border-white/[0.1] flex items-center justify-center shadow-[0_0_0_6px_rgba(255,255,255,0.02),0_0_60px_-6px_rgba(139,127,240,0.55),inset_0_1px_0_rgba(255,255,255,0.12)]"
       >
@@ -135,16 +135,16 @@ const CoreComposition: React.FC<{ play: boolean; active: boolean; reduced: boole
 
 /* ───────────────────────── Hero ───────────────────────── */
 
-const Beam: React.FC<{ y: MotionValue<number>; reduced: boolean | null; play: boolean }> = ({ y, reduced, play }) => (
-  <motion.div
-    className="absolute -top-[30%] right-[-30%] sm:right-[-18%] w-[110vw] sm:w-[75vw] max-w-[1150px] aspect-square pointer-events-none will-change-transform"
-    style={reduced ? undefined : { y }}
+// Static after its entrance: a scroll-linked, rotated, glowing layer this large cost frames on every scroll step.
+const Beam: React.FC<{ reduced: boolean | null; play: boolean }> = ({ reduced, play }) => (
+  <div
+    className="absolute -top-[30%] right-[-30%] sm:right-[-18%] w-[110vw] sm:w-[75vw] max-w-[1150px] aspect-square pointer-events-none"
     aria-hidden="true"
   >
     <motion.div
       className="absolute inset-0"
-      initial={reduced ? false : { opacity: 0, x: 140, y: -140 }}
-      animate={play ? { opacity: 1, x: 0, y: 0 } : undefined}
+      initial={reduced ? false : { opacity: 0, transform: 'translate3d(140px, -140px, 0)' }}
+      animate={play ? { opacity: 1, transform: 'translate3d(0px, 0px, 0)' } : undefined}
       transition={{ duration: reduced ? 0 : 2.4, ease: [0.16, 1, 0.3, 1] }}
     >
       <div
@@ -159,12 +159,18 @@ const Beam: React.FC<{ y: MotionValue<number>; reduced: boolean | null; play: bo
         className="absolute left-[20%] right-[12%] top-1/2 h-[2px] rounded-full"
         style={{
           background: 'linear-gradient(90deg, rgba(203,199,232,0) 0%, rgba(230,226,255,0.95) 60%, rgba(255,255,255,0) 100%)',
-          transform: 'rotate(-36deg)',
-          boxShadow: '0 0 28px 6px rgba(168,155,255,0.45)'
+          transform: 'rotate(-36deg)'
+        }}
+      />
+      <div
+        className="absolute left-[24%] right-[10%] top-1/2 h-[18px] -mt-[8px]"
+        style={{
+          background: 'radial-gradient(ellipse 50% 50% at 62% 50%, rgba(168,155,255,0.42) 0%, rgba(168,155,255,0) 100%)',
+          transform: 'rotate(-36deg)'
         }}
       />
     </motion.div>
-  </motion.div>
+  </div>
 );
 
 interface CinematicHeroProps {
@@ -187,7 +193,6 @@ export const CinematicHero: React.FC<CinematicHeroProps> = ({ onBookDemo, ready 
   const contentScale = useTransform(p, [0, 0.5], [1, 0.93]);
   const contentOpacity = useTransform(p, [0, 0.45, 0.7], [1, 0.2, 0]);
   const contentY = useTransform(p, [0, 0.5], [0, -30]);
-  const beamY = useTransform(p, [0, 1], [0, 160]);
   // Once the next chapter covers most of the hero, stop the circuit pulses.
   const [covered, setCovered] = useState(false);
   useMotionValueEvent(raw, 'change', (v) => {
@@ -230,7 +235,7 @@ export const CinematicHero: React.FC<CinematicHeroProps> = ({ onBookDemo, ready 
             style={{ background: 'radial-gradient(ellipse 50% 60% at 50% 100%, rgba(120,112,181,0.14) 0%, rgba(6,7,9,0) 70%)' }}
           />
         </div>
-        <Beam y={beamY} reduced={reduced} play={play} />
+        <Beam reduced={reduced} play={play} />
 
         <motion.div
           className="relative z-10 h-full flex flex-col items-center justify-center px-4 sm:px-6 pt-20 pb-4 will-change-transform"

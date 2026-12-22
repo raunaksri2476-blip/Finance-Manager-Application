@@ -33,7 +33,7 @@ export const ProductIntro: React.FC = () => {
     <section
       ref={ref}
       id="product"
-      className="relative z-20 vq-light rounded-t-[32px] sm:rounded-t-[48px] -mt-px shadow-[0_-40px_80px_-20px_rgba(0,0,0,0.6)] scroll-mt-20"
+      className="relative z-20 vq-light rounded-t-[32px] sm:rounded-t-[48px] -mt-px shadow-[0_-24px_48px_-24px_rgba(0,0,0,0.6)] scroll-mt-20"
       aria-labelledby="vq-product-title"
     >
       {/* soft lavender wash */}
@@ -46,8 +46,8 @@ export const ProductIntro: React.FC = () => {
       <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 sm:pt-32 pb-24 sm:pb-36">
         <div className="text-center flex flex-col items-center">
           <motion.div
-            initial={reduced ? false : { opacity: 0, y: 10 }}
-            whileInView={{ opacity: 1, y: 0 }}
+            initial={reduced ? false : { opacity: 0, transform: 'translate3d(0px, 10px, 0)' }}
+            whileInView={{ opacity: 1, transform: 'translate3d(0px, 0px, 0)' }}
             viewport={VIEWPORT_ONCE}
             transition={{ duration: 0.8, ease: EASE_OUT }}
             className="inline-flex items-center gap-1 rounded-full bg-white border border-black/[0.06] p-1 text-[12px] vq-body shadow-sm"
@@ -68,8 +68,8 @@ export const ProductIntro: React.FC = () => {
           {/* Product visual */}
           <motion.div
             ref={visualRef}
-            initial={reduced ? false : { opacity: 0, x: -60, scale: 0.96 }}
-            whileInView={{ opacity: 1, x: 0, scale: 1 }}
+            initial={reduced ? false : { opacity: 0, transform: 'translate3d(-60px, 0px, 0) scale(0.96)' }}
+            whileInView={{ opacity: 1, transform: 'translate3d(0px, 0px, 0) scale(1)' }}
             viewport={{ once: true, margin: '0px 0px -15% 0px' }}
             transition={{ duration: 1.3, ease: [0.16, 1, 0.3, 1] }}
             className="lg:col-span-7"
@@ -125,8 +125,8 @@ export const ProductIntro: React.FC = () => {
           {/* Copy */}
           <div className="lg:col-span-5">
             <motion.p
-              initial={reduced ? false : { opacity: 0, y: 16 }}
-              whileInView={{ opacity: 1, y: 0 }}
+              initial={reduced ? false : { opacity: 0, transform: 'translate3d(0px, 16px, 0)' }}
+              whileInView={{ opacity: 1, transform: 'translate3d(0px, 0px, 0)' }}
               viewport={VIEWPORT_ONCE}
               transition={{ duration: 0.9, delay: 0.1, ease: EASE_OUT }}
               className="vq-body text-[17px] sm:text-[19px] leading-[1.6] text-[#0B0C10]"
@@ -134,8 +134,8 @@ export const ProductIntro: React.FC = () => {
               VYNQRO brings savings, checking, cards, cash and investments into one structured view.
             </motion.p>
             <motion.p
-              initial={reduced ? false : { opacity: 0, y: 16 }}
-              whileInView={{ opacity: 1, y: 0 }}
+              initial={reduced ? false : { opacity: 0, transform: 'translate3d(0px, 16px, 0)' }}
+              whileInView={{ opacity: 1, transform: 'translate3d(0px, 0px, 0)' }}
               viewport={VIEWPORT_ONCE}
               transition={{ duration: 0.9, delay: 0.2, ease: EASE_OUT }}
               className="mt-4 vq-body text-[15px] leading-[1.7] text-[#5D6372]"
@@ -150,8 +150,8 @@ export const ProductIntro: React.FC = () => {
                 return (
                   <motion.li
                     key={t.label}
-                    initial={reduced ? false : { opacity: 0, y: 12 }}
-                    whileInView={{ opacity: 1, y: 0 }}
+                    initial={reduced ? false : { opacity: 0, transform: 'translate3d(0px, 12px, 0)' }}
+                    whileInView={{ opacity: 1, transform: 'translate3d(0px, 0px, 0)' }}
                     viewport={VIEWPORT_ONCE}
                     transition={{ duration: 0.7, delay: 0.25 + i * 0.05, ease: EASE_OUT }}
                   >

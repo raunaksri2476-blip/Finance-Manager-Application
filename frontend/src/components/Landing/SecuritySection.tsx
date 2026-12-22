@@ -1,6 +1,6 @@
-import React, { useRef } from 'react';
+import React from 'react';
 import { Link } from 'react-router-dom';
-import { motion, useInView, useReducedMotion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import { ArrowRight, Check, KeyRound, Layers, Lock, ShieldCheck } from 'lucide-react';
 import { EASE_OUT } from './motion';
 import { Reveal, RevealHeading } from './primitives';
@@ -31,10 +31,8 @@ const CONTROLS = [
 const ShieldVisual: React.FC = () => {
   const reduced = useReducedMotion();
   const rings = [320, 240, 160];
-  const ref = useRef<HTMLDivElement>(null);
-  const inView = useInView(ref, { amount: 0.1 });
   return (
-    <div ref={ref} className="relative aspect-square w-full max-w-[420px] mx-auto flex items-center justify-center" aria-hidden="true">
+    <div className="relative aspect-square w-full max-w-[420px] mx-auto flex items-center justify-center" aria-hidden="true">
       <div
         className="absolute inset-0 rounded-full"
         style={{ background: 'radial-gradient(circle, rgba(139,127,240,0.22) 0%, rgba(245,245,248,0) 62%)' }}
@@ -44,25 +42,20 @@ const ShieldVisual: React.FC = () => {
           key={size}
           className="absolute rounded-full border border-[#7366E3]/20"
           style={{ width: `${(size / 420) * 100}%`, height: `${(size / 420) * 100}%` }}
-          initial={reduced ? false : { opacity: 0, scale: 0.7 }}
-          whileInView={{ opacity: 1, scale: 1 }}
+          initial={reduced ? false : { opacity: 0, transform: 'translate3d(0px, 0px, 0) scale(0.7)' }}
+          whileInView={{ opacity: 1, transform: 'translate3d(0px, 0px, 0) scale(1)' }}
           viewport={{ once: true, amount: 0.4 }}
           transition={{ duration: reduced ? 0 : 1.1, delay: reduced ? 0 : 0.12 * i, ease: EASE_OUT }}
         >
-          {!reduced && inView && (
-            <motion.div
-              className="absolute inset-0"
-              animate={{ rotate: i % 2 ? -360 : 360 }}
-              transition={{ duration: 18 + i * 6, repeat: Infinity, ease: 'linear' }}
-            >
-              <span className="absolute -top-[3px] left-1/2 -ml-[3px] w-1.5 h-1.5 rounded-full bg-[#7366E3] shadow-[0_0_12px_rgba(115,102,227,0.8)]" />
-            </motion.div>
-          )}
+          <span
+            className="absolute w-1.5 h-1.5 -ml-[3px] -mt-[3px] rounded-full bg-[#7366E3]"
+            style={[{ left: '50%', top: '0%' }, { left: '100%', top: '50%' }, { left: '14.6%', top: '85.4%' }][i]}
+          />
         </motion.div>
       ))}
       <motion.div
-        initial={reduced ? false : { opacity: 0, scale: 0.8, y: 10 }}
-        whileInView={{ opacity: 1, scale: 1, y: 0 }}
+        initial={reduced ? false : { opacity: 0, transform: 'translate3d(0px, 10px, 0) scale(0.8)' }}
+        whileInView={{ opacity: 1, transform: 'translate3d(0px, 0px, 0) scale(1)' }}
         viewport={{ once: true, amount: 0.4 }}
         transition={{ duration: reduced ? 0 : 0.9, delay: reduced ? 0 : 0.4, ease: EASE_OUT }}
         className="relative w-28 h-28 sm:w-32 sm:h-32 rounded-[32px] bg-[#0B0C10] shadow-[0_30px_60px_-20px_rgba(60,48,160,0.55),inset_0_1px_0_rgba(255,255,255,0.12)] flex items-center justify-center"
@@ -71,17 +64,17 @@ const ShieldVisual: React.FC = () => {
       </motion.div>
 
       <motion.div
-        initial={reduced ? false : { opacity: 0, x: -16 }}
-        whileInView={{ opacity: 1, x: 0 }}
+        initial={reduced ? false : { opacity: 0, transform: 'translate3d(-16px, 0px, 0)' }}
+        whileInView={{ opacity: 1, transform: 'translate3d(0px, 0px, 0)' }}
         viewport={{ once: true, amount: 0.4 }}
         transition={{ duration: reduced ? 0 : 0.8, delay: reduced ? 0 : 0.7, ease: EASE_OUT }}
         className="absolute left-0 sm:-left-4 top-[18%] vq-light-card rounded-xl px-3 py-2 text-[11.5px] text-[#3A3F4B] flex items-center gap-2"
       >
-        <span className="w-1.5 h-1.5 rounded-full bg-[#34D399] vq-pulse-dot" /> Session protected
+        <span className="w-1.5 h-1.5 rounded-full bg-[#34D399]" /> Session protected
       </motion.div>
       <motion.div
-        initial={reduced ? false : { opacity: 0, x: 16 }}
-        whileInView={{ opacity: 1, x: 0 }}
+        initial={reduced ? false : { opacity: 0, transform: 'translate3d(16px, 0px, 0)' }}
+        whileInView={{ opacity: 1, transform: 'translate3d(0px, 0px, 0)' }}
         viewport={{ once: true, amount: 0.4 }}
         transition={{ duration: reduced ? 0 : 0.8, delay: reduced ? 0 : 0.85, ease: EASE_OUT }}
         className="absolute right-0 sm:-right-4 bottom-[20%] vq-light-card rounded-xl px-3 py-2 text-[11.5px] text-[#3A3F4B] flex items-center gap-2"
@@ -116,8 +109,8 @@ export const SecuritySection: React.FC = () => {
               return (
                 <motion.li
                   key={c.title}
-                  initial={reduced ? false : { opacity: 0, y: 16 }}
-                  whileInView={{ opacity: 1, y: 0 }}
+                  initial={reduced ? false : { opacity: 0, transform: 'translate3d(0px, 16px, 0)' }}
+                  whileInView={{ opacity: 1, transform: 'translate3d(0px, 0px, 0)' }}
                   viewport={{ once: true, amount: 0.4 }}
                   transition={{ duration: reduced ? 0 : 0.6, delay: reduced ? 0 : 0.08 * i, ease: EASE_OUT }}
                 >

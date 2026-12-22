@@ -4,12 +4,16 @@ import { motion } from 'framer-motion';
 import { CreditCard, Landmark, LineChart, PiggyBank, Target } from 'lucide-react';
 import { EASE_OUT } from './motion';
 
+/** Visuals are mounted up front and animate once when they scroll into view. */
+const VP = { once: true, amount: 0.35 } as const;
+
 
 /* ─────────────── Visuals (illustrative sample data) ─────────────── */
 
 const rowAnim = (reduced: boolean | null, i: number) => ({
-  initial: reduced ? false : { opacity: 0, y: 14 },
-  animate: { opacity: 1, y: 0 },
+  initial: reduced ? false : { opacity: 0, transform: 'translate3d(0px, 14px, 0)' },
+  whileInView: { opacity: 1, transform: 'translate3d(0px, 0px, 0)' },
+  viewport: VP,
   transition: { duration: reduced ? 0 : 0.6, delay: reduced ? 0 : 0.08 * i, ease: EASE_OUT }
 });
 
@@ -61,8 +65,9 @@ export const ExpensesVisual: React.FC<{ reduced: boolean | null }> = ({ reduced 
         <div className="h-2 rounded-full bg-white/[0.05] overflow-hidden">
           <motion.div
             className="h-full rounded-full bg-gradient-to-r from-[#7870B5] to-[#CBC7E8] origin-left"
-            initial={reduced ? { scaleX: c.v } : { scaleX: 0 }}
-            animate={{ scaleX: c.v }}
+            initial={reduced ? { transform: `scaleX(${c.v})` } : { transform: 'scaleX(0)' }}
+            viewport={VP}
+                whileInView={{ transform: `scaleX(${c.v})` }}
             transition={{ duration: reduced ? 0 : 1, delay: reduced ? 0 : 0.1 * i, ease: EASE_OUT }}
           />
         </div>
@@ -93,7 +98,8 @@ const Ring: React.FC<{ value: number; color: string; reduced: boolean | null; de
         fill="none"
         strokeDasharray={c}
         initial={reduced ? { strokeDashoffset: c * (1 - v / 100) } : { strokeDashoffset: c }}
-        animate={{ strokeDashoffset: c * (1 - v / 100) }}
+        viewport={VP}
+                whileInView={{ strokeDashoffset: c * (1 - v / 100) }}
         transition={{ duration: reduced ? 0 : 1.2, delay: reduced ? 0 : delay, ease: EASE_OUT }}
       />
     </svg>
@@ -161,8 +167,9 @@ export const GoalsVisual: React.FC<{ reduced: boolean | null }> = ({ reduced }) 
             className={`h-full rounded-full origin-left ${
               g.v > 0.9 ? 'bg-[#34D399]' : 'bg-gradient-to-r from-[#7870B5] to-[#CBC7E8]'
             }`}
-            initial={reduced ? { scaleX: g.v } : { scaleX: 0 }}
-            animate={{ scaleX: g.v }}
+            initial={reduced ? { transform: `scaleX(${g.v})` } : { transform: 'scaleX(0)' }}
+            viewport={VP}
+                whileInView={{ transform: `scaleX(${g.v})` }}
             transition={{ duration: reduced ? 0 : 1.1, delay: reduced ? 0 : 0.15 + 0.1 * i, ease: EASE_OUT }}
           />
         </div>
@@ -204,8 +211,9 @@ export const AnalyticsVisual: React.FC<{ reduced: boolean | null }> = ({ reduced
                 key={j}
                 className={`w-full max-w-[14px] rounded-t-[4px] origin-bottom ${b.c}`}
                 style={{ height: `${b.v}%` }}
-                initial={reduced ? false : { scaleY: 0 }}
-                animate={{ scaleY: 1 }}
+                initial={reduced ? false : { transform: 'scaleY(0)' }}
+                viewport={VP}
+                whileInView={{ transform: 'scaleY(1)' }}
                 transition={{ duration: reduced ? 0 : 0.8, delay: reduced ? 0 : 0.05 * i + 0.04 * j, ease: EASE_OUT }}
               />
             ))}
@@ -253,7 +261,8 @@ export const OverviewVisual: React.FC<{ reduced: boolean | null }> = ({ reduced 
                 strokeLinecap="butt"
                 strokeDashoffset={offset}
                 initial={reduced ? { strokeDasharray: `${len} ${c}` } : { strokeDasharray: `0 ${c}` }}
-                animate={{ strokeDasharray: `${len} ${c}` }}
+                viewport={VP}
+                whileInView={{ strokeDasharray: `${len} ${c}` }}
                 transition={{ duration: reduced ? 0 : 1, delay: reduced ? 0 : 0.2 * i, ease: EASE_OUT }}
               />
             );

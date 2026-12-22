@@ -133,8 +133,8 @@ export const GoalFragment: React.FC<{ className?: string }> = ({ className = '' 
       <div className="mt-2 h-1.5 rounded-full bg-white/[0.06] overflow-hidden">
         <motion.div
           className="h-full rounded-full bg-gradient-to-r from-[#7870B5] to-[#CBC7E8] origin-left"
-          initial={reduced ? { scaleX: 0.72 } : { scaleX: 0 }}
-          animate={{ scaleX: 0.72 }}
+          initial={reduced ? { transform: 'scaleX(0.72)' } : { transform: 'scaleX(0)' }}
+          animate={{ transform: 'scaleX(0.72)' }}
           transition={{ duration: reduced ? 0 : 1.5, delay: reduced ? 0 : 1.25, ease: EASE_OUT }}
         />
       </div>

@@ -1,4 +1,4 @@
-import { useReducedMotion, useSpring, type MotionValue, type Variants } from 'framer-motion';
+import { type MotionValue, type Variants } from 'framer-motion';
 
 /** Shared easing curve for the marketing landing page. */
 export const EASE_OUT: [number, number, number, number] = [0.22, 1, 0.36, 1];
@@ -9,10 +9,10 @@ export const EASE_IN_OUT: [number, number, number, number] = [0.65, 0, 0.35, 1];
  * When `reduced` is true the element renders in its final state immediately.
  */
 export const fadeUp = (reduced: boolean | null, distance = 18): Variants => ({
-  hidden: reduced ? { opacity: 1, y: 0 } : { opacity: 0, y: distance },
+  hidden: reduced ? { opacity: 1, transform: 'translateY(0px)' } : { opacity: 0, transform: `translateY(${distance}px)` },
   visible: (delay: number = 0) => ({
     opacity: 1,
-    y: 0,
+    transform: 'translateY(0px)',
     transition: reduced ? { duration: 0 } : { duration: 0.9, delay, ease: EASE_OUT }
   })
 });
@@ -25,16 +25,18 @@ export const stagger = (reduced: boolean | null, gap = 0.08, delay = 0): Variant
   }
 });
 
-/** Word reveal used by display headings: blur → sharp, slight lift, fade in. */
+/**
+ * Entrance variants animate the `transform` string and `opacity`, which Framer
+ * Motion hands to the browser's compositor (WAAPI), so they stay smooth even
+ * while the main thread is busy with scroll work.
+ */
+/** Word reveal used by display headings: slight lift and fade in, word by word. */
 export const wordReveal = (reduced: boolean | null): Variants => ({
-  hidden: reduced ? { opacity: 1, y: 0, filter: 'blur(0px)' } : { opacity: 0, y: '0.32em', filter: 'blur(10px)' },
+  hidden: reduced ? { opacity: 1, transform: 'translateY(0em)' } : { opacity: 0, transform: 'translateY(0.4em)' },
   visible: {
     opacity: 1,
-    y: '0em',
-    filter: 'blur(0px)',
-    transition: reduced
-      ? { duration: 0 }
-      : { duration: 1.05, ease: [0.16, 1, 0.3, 1], filter: { duration: 0.8, ease: [0.25, 1, 0.5, 1] } }
+    transform: 'translateY(0em)',
+    transition: reduced ? { duration: 0 } : { duration: 0.9, ease: [0.16, 1, 0.3, 1] }
   }
 });
 
@@ -54,16 +56,8 @@ export const maskRise = (reduced: boolean | null): Variants => ({
  */
 export const VIEWPORT_ONCE = { once: true, margin: '0px 0px -12% 0px' } as const;
 
-/** Spring used to smooth scroll-linked values (removes wheel-step choppiness without lag). */
-export const SCROLL_SPRING = { stiffness: 170, damping: 32, mass: 0.32, restDelta: 0.0005 } as const;
-
 /**
- * Smooths a scroll progress value. Mouse wheels move in coarse steps;
- * a light, critically damped spring turns those steps into fluid motion
- * while still tracking the scroll position closely. Raw value under reduced motion.
+ * Scroll-linked values track the scroll position directly. An earlier spring
+ * here added a small lag behind wheel and trackpad input, so it was removed.
  */
-export const useSmoothProgress = (value: MotionValue<number>): MotionValue<number> => {
-  const reduced = useReducedMotion();
-  const smooth = useSpring(value, SCROLL_SPRING);
-  return reduced ? value : smooth;
-};
+export const useSmoothProgress = (value: MotionValue<number>): MotionValue<number> => value;

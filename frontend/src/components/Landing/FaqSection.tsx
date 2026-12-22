@@ -63,8 +63,8 @@ export const FaqSection: React.FC<{ onBookDemo: () => void }> = ({ onBookDemo })
             return (
               <motion.div
                 key={item.q}
-                initial={reduced ? false : { opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
+                initial={reduced ? false : { opacity: 0, transform: 'translate3d(0px, 20px, 0)' }}
+                whileInView={{ opacity: 1, transform: 'translate3d(0px, 0px, 0)' }}
                 viewport={{ once: true, amount: 0.6 }}
                 transition={{ duration: reduced ? 0 : 0.7, delay: reduced ? 0 : 0.06 * i, ease: EASE_OUT }}
                 className={`rounded-2xl border transition-colors duration-300 ${

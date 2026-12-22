@@ -203,12 +203,12 @@ const StorySphere: React.FC = () => {
       </div>
       <div className="relative h-[300px] sm:h-[420px] lg:h-[480px] mt-6 pointer-events-none" aria-hidden="true">
         <motion.div
-          className="absolute left-1/2 top-0 w-[900px] sm:w-[1200px] lg:w-[1500px] aspect-square -ml-[450px] sm:-ml-[600px] lg:-ml-[750px]"
+          className="absolute left-1/2 top-0 w-[900px] sm:w-[1200px] lg:w-[1500px] aspect-square -ml-[450px] sm:-ml-[600px] lg:-ml-[750px] will-change-transform"
           style={reduced ? undefined : { y, scale }}
         >
           {/* rim halo */}
           <motion.div
-            className="absolute -inset-[6%] rounded-full"
+            className="absolute -inset-[6%] rounded-full will-change-[opacity]"
             style={{
               background:
                 'radial-gradient(closest-side, rgba(139,127,240,0) 86%, rgba(139,127,240,0.55) 93%, rgba(139,127,240,0) 100%)',
@@ -274,8 +274,8 @@ export const FinancialStory: React.FC = () => {
         {CHAPTERS.map((c, i) => (
           <motion.li
             key={c.month}
-            initial={reduced ? false : { opacity: 0, y: 18 }}
-            whileInView={{ opacity: 1, y: 0 }}
+            initial={reduced ? false : { opacity: 0, transform: 'translate3d(0px, 18px, 0)' }}
+            whileInView={{ opacity: 1, transform: 'translate3d(0px, 0px, 0)' }}
             viewport={{ once: true, amount: 0.4 }}
             transition={{ duration: reduced ? 0 : 0.6, delay: reduced ? 0 : 0.06 * i, ease: EASE_OUT }}
           >
@@ -341,7 +341,7 @@ export const FinancialStory: React.FC = () => {
                 <AnimatePresence mode="wait">
                   <motion.div
                     key={chapter.month}
-                    initial={{ opacity: 0, y: 16 }}
+                    initial={{ opacity: 0, transform: 'translate3d(0px, 16px, 0)' }}
                     animate={{ opacity: 1, y: 0, transition: { duration: 0.6, ease: EASE_OUT } }}
                     exit={{ opacity: 0, y: -10, transition: { duration: 0.22, ease: [0.4, 0, 1, 1] } }}
                   >

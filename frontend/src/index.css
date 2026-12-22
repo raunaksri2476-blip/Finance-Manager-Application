@@ -245,19 +245,22 @@ body {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
   transition: border-color 300ms ease;
 }
-.vq-bento::before {
-  content: '';
+.vq-bento-spot {
   position: absolute;
-  inset: 0;
-  border-radius: inherit;
+  left: 0;
+  top: 0;
+  width: 420px;
+  height: 420px;
+  border-radius: 9999px;
   pointer-events: none;
   opacity: 0;
   transition: opacity 400ms ease;
-  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 0%), rgba(139, 127, 240, 0.12), transparent 60%);
+  background: radial-gradient(closest-side, rgba(139, 127, 240, 0.12), transparent);
+  will-change: transform;
 }
 @media (hover: hover) {
   .vq-bento:hover { border-color: rgba(203, 199, 232, 0.16); }
-  .vq-bento:hover::before { opacity: 1; }
+  .vq-bento:hover .vq-bento-spot { opacity: 1; }
 }
 
 /* Paint containment for heavy decorative layers */

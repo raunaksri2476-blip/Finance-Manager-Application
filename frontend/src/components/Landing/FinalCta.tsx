@@ -28,7 +28,7 @@ export const FinalCta: React.FC<{ onBookDemo: () => void }> = ({ onBookDemo }) =
         <div className="absolute inset-x-0 bottom-0 h-full pointer-events-none" aria-hidden="true">
           <div className="absolute left-1/2 bottom-0 -translate-x-1/2 w-[1000px] sm:w-[1400px] aspect-[2/1]">
             <motion.div
-              className="w-full h-full origin-bottom"
+              className="w-full h-full origin-bottom will-change-transform"
               style={{
                 background:
                   'radial-gradient(ellipse 50% 90% at 50% 100%, rgba(156,146,247,0.65) 0%, rgba(115,102,227,0.32) 30%, rgba(60,48,160,0.12) 55%, rgba(8,8,13,0) 75%)',
