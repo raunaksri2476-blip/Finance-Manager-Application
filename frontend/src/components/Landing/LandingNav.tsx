@@ -69,7 +69,7 @@ export const LandingNav: React.FC<LandingNavProps> = ({ onNavigate, onBookDemo }
         initial={reduced ? false : { opacity: 0, y: -16 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: reduced ? 0 : 0.8, delay: reduced ? 0 : 0.15, ease: EASE_OUT }}
-        className={`relative max-w-6xl mx-auto h-14 rounded-2xl px-3 sm:px-4 flex items-center justify-between gap-4 transition-[background-color,border-color,box-shadow] duration-500 ${
+        className={`relative max-w-6xl mx-auto h-14 rounded-2xl px-3 sm:px-4 flex items-center justify-between gap-4 transition-[background-color,border-color,box-shadow,backdrop-filter] duration-500 ease-out ${
           scrolled
             ? 'bg-[#0A0B0F]/75 border border-white/[0.07] shadow-[0_12px_40px_-12px_rgba(0,0,0,0.8)] backdrop-blur-xl'
             : 'bg-transparent border border-transparent'
@@ -130,7 +130,7 @@ export const LandingNav: React.FC<LandingNavProps> = ({ onNavigate, onBookDemo }
           </Link>
           <Link
             to="/signup"
-            className="group inline-flex items-center gap-1.5 pl-4 pr-3 py-2 rounded-xl bg-[#F4F5F7] text-[#0A0B0F] text-[13px] font-medium hover:bg-white transition-colors shadow-[0_8px_30px_-10px_rgba(203,199,232,0.6)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#CBC7E8]"
+            className="vq-press group inline-flex items-center gap-1.5 pl-4 pr-3 py-2 rounded-xl bg-[#F4F5F7] text-[#0A0B0F] text-[13px] font-medium hover:bg-white shadow-[0_8px_30px_-10px_rgba(203,199,232,0.6)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#CBC7E8]"
           >
             Get Started
             <ArrowUpRight className="w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />

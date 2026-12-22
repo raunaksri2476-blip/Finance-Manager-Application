@@ -1,5 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { motion, useInView, useReducedMotion } from 'framer-motion';
+import React, { useEffect, useRef } from 'react';
+import { animate, motion, useInView, useReducedMotion } from 'framer-motion';
 import { EASE_OUT, fadeUp, maskRise, stagger, VIEWPORT_ONCE } from './motion';
 
 /** Small uppercase label that introduces a section. */
@@ -27,8 +27,10 @@ export const RevealHeading: React.FC<{
   className?: string;
   delay?: number;
   immediate?: boolean;
+  /** With `immediate`, holds the animation until true (e.g. until fonts are ready). */
+  play?: boolean;
   id?: string;
-}> = ({ text, as = 'h2', className = '', delay = 0, immediate = false, id }) => {
+}> = ({ text, as = 'h2', className = '', delay = 0, immediate = false, play = true, id }) => {
   const reduced = useReducedMotion();
   const Tag = motion[as];
   const lines = text.split('\n');
@@ -38,12 +40,12 @@ export const RevealHeading: React.FC<{
       id={id}
       className={className}
       initial="hidden"
-      {...(immediate ? { animate: 'visible' } : { whileInView: 'visible', viewport: VIEWPORT_ONCE })}
+      {...(immediate ? { animate: play ? 'visible' : 'hidden' } : { whileInView: 'visible', viewport: VIEWPORT_ONCE })}
       variants={stagger(reduced, 0.06, delay)}
       aria-label={text.replace(/\*/g, '').replace(/\n/g, ' ')}
     >
       {lines.map((line, li) => (
-        <span key={li} className="block" aria-hidden="true">
+        <span key={li} className={`block ${immediate ? 'whitespace-nowrap' : ''}`} aria-hidden="true">
           {line.split(' ').map((raw, wi) => {
             const accent = /^\*[^*]+\*[.,!?;:]*$/.test(raw);
             const word = raw.replace(/\*/g, '');
@@ -91,7 +93,10 @@ export const Reveal: React.FC<{
   );
 };
 
-/** Counts up to `value` once visible. Formatting is Indian-locale aware. */
+/**
+ * Counts up to `value` once visible. Writes straight to the DOM through a
+ * motion value, so counting never re-renders React. Indian-locale formatting.
+ */
 export const CountUp: React.FC<{
   value: number;
   prefix?: string;
@@ -103,36 +108,35 @@ export const CountUp: React.FC<{
   const ref = useRef<HTMLSpanElement>(null);
   const inView = useInView(ref, { once: true, amount: 0.6 });
   const reduced = useReducedMotion();
-  const [display, setDisplay] = useState(reduced ? value : 0);
+
+  const format = (n: number) =>
+    `${prefix}${n.toLocaleString('en-IN', {
+      minimumFractionDigits: decimals,
+      maximumFractionDigits: decimals
+    })}${suffix}`;
 
   useEffect(() => {
-    if (!inView) return;
+    const el = ref.current;
+    if (!el) return;
     if (reduced) {
-      setDisplay(value);
+      el.textContent = format(value);
       return;
     }
-    let raf = 0;
-    const start = performance.now();
-    const tick = (now: number) => {
-      const t = Math.min(1, (now - start) / (duration * 1000));
-      const eased = 1 - Math.pow(1 - t, 3);
-      setDisplay(value * eased);
-      if (t < 1) raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [inView, reduced, value, duration]);
-
-  const formatted = display.toLocaleString('en-IN', {
-    minimumFractionDigits: decimals,
-    maximumFractionDigits: decimals
-  });
+    if (!inView) return;
+    const controls = animate(0, value, {
+      duration,
+      ease: [0.16, 1, 0.3, 1],
+      onUpdate: (v) => {
+        el.textContent = format(v);
+      }
+    });
+    return () => controls.stop();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [inView, reduced, value, duration, decimals, prefix, suffix]);
 
   return (
     <span ref={ref} className={`tabular-nums ${className}`}>
-      {prefix}
-      {formatted}
-      {suffix}
+      {format(reduced ? value : 0)}
     </span>
   );
 };

@@ -1,6 +1,7 @@
 import React, { useRef } from 'react';
 import { motion, useReducedMotion, useScroll, useTransform, type MotionValue } from 'framer-motion';
 import { Eyebrow } from './primitives';
+import { useSmoothProgress } from './motion';
 
 const STATEMENT =
   'Most money apps shout. VYNQRO listens. Every rupee *accounted* for, every budget in balance, every goal *in* *view*, quietly, beautifully, privately.';
@@ -23,11 +24,12 @@ const Word: React.FC<{
   range: [number, number];
 }> = ({ word, accent, progress, range }) => {
   const opacity = useTransform(progress, range, [0.14, 1]);
+  const y = useTransform(progress, range, [6, 0]);
   return (
     <span className="relative inline-block mr-[0.26em]">
       <motion.span
-        style={{ opacity }}
-        className={accent ? 'vq-serif text-[#CBC7E8]' : undefined}
+        style={{ opacity, y }}
+        className={`inline-block ${accent ? 'vq-serif text-[#CBC7E8]' : ''}`}
       >
         {word}
       </motion.span>
@@ -39,14 +41,17 @@ const Word: React.FC<{
 export const ScrollStatement: React.FC = () => {
   const reduced = useReducedMotion();
   const ref = useRef<HTMLElement>(null);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end end'] });
+  const { scrollYProgress: raw } = useScroll({ target: ref, offset: ['start start', 'end end'] });
+  const scrollYProgress = useSmoothProgress(raw);
   const words = STATEMENT.split(' ');
   const hairline = useTransform(scrollYProgress, [0, 1], [0, 1]);
 
   return (
     <>
       {/* Trust marquee */}
-      <div className="relative py-8 border-y border-white/[0.05] bg-[#07080B]" aria-label="Platform capabilities">
+      <div className="relative py-8" aria-label="Platform capabilities">
+        <div className="absolute inset-x-0 top-0 h-px vq-hairline opacity-40" aria-hidden="true" />
+        <div className="absolute inset-x-0 bottom-0 h-px vq-hairline opacity-40" aria-hidden="true" />
         <div className="vq-marquee-mask overflow-hidden">
           <ul className="vq-marquee flex w-max gap-12 whitespace-nowrap text-[12.5px] uppercase tracking-[0.22em] text-[#5F6672]">
             {[...MARQUEE, ...MARQUEE].map((item, i) => (
@@ -76,7 +81,7 @@ export const ScrollStatement: React.FC = () => {
                 ? STATEMENT.replace(/\*/g, '')
                 : words.map((raw, i) => {
                     const start = (i / words.length) * 0.8;
-                    const end = start + 0.8 / words.length + 0.04;
+                    const end = start + 0.8 / words.length + 0.09;
                     return (
                       <Word
                         key={i}

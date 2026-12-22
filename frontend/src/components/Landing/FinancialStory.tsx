@@ -5,9 +5,10 @@ import {
   useMotionValueEvent,
   useReducedMotion,
   useScroll,
-  useTransform
+  useTransform,
+  type MotionValue
 } from 'framer-motion';
-import { EASE_OUT } from './motion';
+import { EASE_OUT, useSmoothProgress } from './motion';
 import { CountUp, Eyebrow, RevealHeading } from './primitives';
 
 const CHAPTERS = [
@@ -64,11 +65,13 @@ const CURVE = POINTS.reduce((d, p, i, arr) => {
   return `${d} C${c1x.toFixed(1)},${c1y.toFixed(1)} ${c2x.toFixed(1)},${c2y.toFixed(1)} ${p2[0]},${p2[1]}`;
 }, '');
 
-const Chart: React.FC<{ progress: number | null; activeIndex: number }> = ({ progress, activeIndex }) => {
+const Chart: React.FC<{ line: MotionValue<number> | null; activeIndex: number }> = ({ line, activeIndex }) => {
   const reduced = useReducedMotion();
   const uid = useId().replace(/:/g, '');
   const strokeId = `vq-story-stroke-${uid}`;
   const fillId = `vq-story-fill-${uid}`;
+  const fallback = useTransform(() => 1);
+  const fillOpacity = useTransform(line ?? fallback, [0, 0.7], [0, 1]);
   return (
     <div className="relative vq-glass-strong vq-ring-border rounded-[28px] p-5 sm:p-7 overflow-hidden">
       <div
@@ -108,11 +111,9 @@ const Chart: React.FC<{ progress: number | null; activeIndex: number }> = ({ pro
         <motion.path
           d={`${CURVE} L590,260 L10,260 Z`}
           fill={`url(#${fillId})`}
-          initial={false}
-          animate={{ opacity: progress === null ? 1 : Math.min(1, progress * 1.4) }}
-          transition={{ duration: 0.2 }}
+          style={line ? { opacity: fillOpacity } : undefined}
         />
-        {progress === null ? (
+        {line === null ? (
           <motion.path
             d={CURVE}
             stroke={`url(#${strokeId})`}
@@ -131,13 +132,11 @@ const Chart: React.FC<{ progress: number | null; activeIndex: number }> = ({ pro
             strokeWidth="2.5"
             fill="none"
             strokeLinecap="round"
-            initial={false}
-            animate={{ pathLength: Math.max(progress, 0.001) }}
-            transition={{ duration: 0.12, ease: 'linear' }}
+            style={{ pathLength: line }}
           />
         )}
         {DOTS.map((d, i) => {
-          const on = progress === null || i <= activeIndex;
+          const on = line === null || i <= activeIndex;
           return (
             <g key={i}>
               <motion.circle
@@ -180,12 +179,11 @@ export const FinancialStory: React.FC = () => {
   const reduced = useReducedMotion();
   const ref = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
-  const [progress, setProgress] = useState(0);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end end'] });
-  const line = useTransform(scrollYProgress, [0.05, 0.85], [0, 1], { clamp: true });
+  const { scrollYProgress: raw } = useScroll({ target: ref, offset: ['start start', 'end end'] });
+  const scrollYProgress = useSmoothProgress(raw);
+  const line = useTransform(scrollYProgress, [0.05, 0.85], [0.001, 1], { clamp: true });
 
   useMotionValueEvent(line, 'change', (v) => {
-    setProgress(v);
     const next = v < 0.25 ? 0 : v < 0.55 ? 1 : v < 0.85 ? 2 : 3;
     setActive((prev) => (prev === next ? prev : next));
   });
@@ -203,7 +201,7 @@ export const FinancialStory: React.FC = () => {
   /* Reduced motion or small screens: simple stacked narrative */
   const stacked = (
     <div className="mt-14 grid grid-cols-1 gap-10">
-      <Chart progress={null} activeIndex={3} />
+      <Chart line={null} activeIndex={3} />
       <ol className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {CHAPTERS.map((c, i) => (
           <motion.li
@@ -212,14 +210,15 @@ export const FinancialStory: React.FC = () => {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 0.4 }}
             transition={{ duration: reduced ? 0 : 0.6, delay: reduced ? 0 : 0.06 * i, ease: EASE_OUT }}
-            className="vq-glass rounded-2xl p-5"
           >
+            <div className="h-full vq-glass vq-lift rounded-2xl p-5">
             <div className="text-[11px] uppercase tracking-[0.18em] text-[#8B85B8]">{c.month}</div>
             <div className="mt-2 text-[18px] font-medium text-[#F4F5F7]">{c.title}</div>
             <p className="mt-2 text-[13.5px] leading-relaxed text-[#8E95A2]">{c.body}</p>
             <div className="mt-4 text-[22px] font-medium text-[#34D399] tabular-nums">
               <CountUp value={c.stat.value} decimals={c.stat.value % 1 ? 1 : 0} suffix={c.stat.suffix} />
               <span className="ml-2 text-[11px] font-normal text-[#6E7480]">{c.stat.label}</span>
+            </div>
             </div>
           </motion.li>
         ))}
@@ -272,10 +271,9 @@ export const FinancialStory: React.FC = () => {
                 <AnimatePresence mode="wait">
                   <motion.div
                     key={chapter.month}
-                    initial={{ opacity: 0, y: 24 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -18 }}
-                    transition={{ duration: 0.5, ease: EASE_OUT }}
+                    initial={{ opacity: 0, y: 16 }}
+                    animate={{ opacity: 1, y: 0, transition: { duration: 0.6, ease: EASE_OUT } }}
+                    exit={{ opacity: 0, y: -10, transition: { duration: 0.22, ease: [0.4, 0, 1, 1] } }}
                   >
                     <div className="text-[12px] uppercase tracking-[0.22em] text-[#8B85B8]">{chapter.month}</div>
                     <h3 className="mt-3 text-[34px] leading-tight font-medium tracking-[-0.03em] text-[#F4F5F7]">
@@ -298,7 +296,7 @@ export const FinancialStory: React.FC = () => {
               </div>
             </div>
             <div className="col-span-7">
-              <Chart progress={progress} activeIndex={active} />
+              <Chart line={line} activeIndex={active} />
             </div>
           </div>
           <p className="mt-6 text-[10.5px] text-[#4F5560]">

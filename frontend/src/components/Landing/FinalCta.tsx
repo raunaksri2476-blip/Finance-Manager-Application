@@ -3,11 +3,13 @@ import { Link } from 'react-router-dom';
 import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
 import { Reveal, RevealHeading } from './primitives';
+import { useSmoothProgress } from './motion';
 
 export const FinalCta: React.FC<{ onBookDemo: () => void }> = ({ onBookDemo }) => {
   const reduced = useReducedMotion();
   const ref = useRef<HTMLElement>(null);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'center center'] });
+  const { scrollYProgress: raw } = useScroll({ target: ref, offset: ['start end', 'center center'] });
+  const scrollYProgress = useSmoothProgress(raw);
   const glowScale = useTransform(scrollYProgress, [0, 1], [0.6, 1]);
   const glowOpacity = useTransform(scrollYProgress, [0, 1], [0.2, 1]);
   const arcY = useTransform(scrollYProgress, [0, 1], [120, 0]);
@@ -53,7 +55,7 @@ export const FinalCta: React.FC<{ onBookDemo: () => void }> = ({ onBookDemo }) =
         <Reveal delay={0.35} className="mt-10 flex flex-col sm:flex-row items-center gap-3 w-full sm:w-auto">
           <Link
             to="/signup"
-            className="group w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-4 rounded-2xl bg-[#F4F5F7] text-[#0A0B0F] text-[14.5px] font-medium hover:bg-white transition-colors shadow-[0_20px_60px_-15px_rgba(203,199,232,0.6)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#CBC7E8] focus-visible:ring-offset-2 focus-visible:ring-offset-[#060709]"
+            className="vq-press group w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-4 rounded-2xl bg-[#F4F5F7] text-[#0A0B0F] text-[14.5px] font-medium hover:bg-white hover:shadow-[0_26px_70px_-14px_rgba(203,199,232,0.75)] shadow-[0_20px_60px_-15px_rgba(203,199,232,0.6)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#CBC7E8] focus-visible:ring-offset-2 focus-visible:ring-offset-[#060709]"
           >
             Create your free account
             <ArrowRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" />
@@ -61,7 +63,7 @@ export const FinalCta: React.FC<{ onBookDemo: () => void }> = ({ onBookDemo }) =
           <button
             type="button"
             onClick={onBookDemo}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-4 rounded-2xl vq-glass text-[#E5E7EB] text-[14.5px] font-medium hover:text-white hover:border-white/20 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8B85B8]"
+            className="vq-press w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-4 rounded-2xl vq-glass text-[#E5E7EB] text-[14.5px] font-medium hover:text-white hover:border-white/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8B85B8]"
           >
             Book a Demo
           </button>

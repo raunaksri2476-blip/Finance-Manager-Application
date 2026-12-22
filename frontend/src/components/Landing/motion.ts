@@ -1,4 +1,4 @@
-import type { Variants } from 'framer-motion';
+import { useReducedMotion, useSpring, type MotionValue, type Variants } from 'framer-motion';
 
 /** Shared easing curve for the marketing landing page. */
 export const EASE_OUT: [number, number, number, number] = [0.22, 1, 0.36, 1];
@@ -13,7 +13,7 @@ export const fadeUp = (reduced: boolean | null, distance = 18): Variants => ({
   visible: (delay: number = 0) => ({
     opacity: 1,
     y: 0,
-    transition: reduced ? { duration: 0 } : { duration: 0.75, delay, ease: EASE_OUT }
+    transition: reduced ? { duration: 0 } : { duration: 0.9, delay, ease: EASE_OUT }
   })
 });
 
@@ -31,8 +31,26 @@ export const maskRise = (reduced: boolean | null): Variants => ({
   visible: {
     y: '0%',
     opacity: 1,
-    transition: reduced ? { duration: 0 } : { duration: 0.9, ease: EASE_OUT }
+    transition: reduced ? { duration: 0 } : { duration: 1, ease: EASE_OUT }
   }
 });
 
-export const VIEWPORT_ONCE = { once: true, amount: 0.25 } as const;
+/**
+ * Reveals fire once, slightly after an element crosses into view,
+ * so every section enters with the same rhythm.
+ */
+export const VIEWPORT_ONCE = { once: true, margin: '0px 0px -12% 0px' } as const;
+
+/** Spring used to smooth scroll-linked values (removes wheel-step choppiness without lag). */
+export const SCROLL_SPRING = { stiffness: 170, damping: 32, mass: 0.32, restDelta: 0.0005 } as const;
+
+/**
+ * Smooths a scroll progress value. Mouse wheels move in coarse steps;
+ * a light, critically damped spring turns those steps into fluid motion
+ * while still tracking the scroll position closely. Raw value under reduced motion.
+ */
+export const useSmoothProgress = (value: MotionValue<number>): MotionValue<number> => {
+  const reduced = useReducedMotion();
+  const smooth = useSpring(value, SCROLL_SPRING);
+  return reduced ? value : smooth;
+};

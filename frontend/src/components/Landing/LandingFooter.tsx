@@ -15,7 +15,8 @@ const linkCls =
 export const LandingFooter: React.FC<LandingFooterProps> = ({ onNavigate, onBookDemo }) => {
   const reduced = useReducedMotion();
   return (
-    <footer id="about" className="relative border-t border-white/[0.05] pt-20 pb-10 px-4 sm:px-6 lg:px-8 overflow-hidden">
+    <footer id="about" className="relative pt-20 pb-10 px-4 sm:px-6 lg:px-8 overflow-hidden">
+      <div className="absolute inset-x-0 top-0 h-px vq-hairline opacity-30" aria-hidden="true" />
       <div className="relative max-w-6xl mx-auto">
         <div className="grid grid-cols-2 md:grid-cols-12 gap-10">
           <div className="col-span-2 md:col-span-5 space-y-5">

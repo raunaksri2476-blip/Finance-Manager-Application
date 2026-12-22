@@ -1,16 +1,17 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   motion,
   useMotionValue,
   useReducedMotion,
+  useInView,
   useScroll,
   useSpring,
   useTransform,
   type MotionValue
 } from 'framer-motion';
 import { ArrowRight, ShieldCheck } from 'lucide-react';
-import { EASE_OUT, fadeUp } from './motion';
+import { EASE_OUT, fadeUp, useSmoothProgress } from './motion';
 import { RevealHeading } from './primitives';
 import {
   BudgetRingFragment,
@@ -35,7 +36,9 @@ const Floater: React.FC<{
   px: MotionValue<number>;
   py: MotionValue<number>;
   reduced: boolean | null;
-}> = ({ children, className, depth, delay, bob = 8, scroll, px, py, reduced }) => {
+  active: boolean;
+  play: boolean;
+}> = ({ children, className, depth, delay, bob = 8, scroll, px, py, reduced, active, play }) => {
   const sy = useTransform(scroll, [0, 1], [0, -140 * depth]);
   const mx = useTransform(px, (v) => v * 18 * depth);
   const my = useTransform(py, (v) => v * 14 * depth);
@@ -48,13 +51,17 @@ const Floater: React.FC<{
       aria-hidden="true"
     >
       <motion.div
-        initial={reduced ? false : { opacity: 0, y: 40, scale: 0.94, filter: 'blur(8px)' }}
-        animate={{ opacity: 1, y: 0, scale: 1, filter: 'blur(0px)' }}
-        transition={{ duration: reduced ? 0 : 1.3, delay: reduced ? 0 : delay, ease: EASE_OUT }}
+        initial={reduced ? false : { opacity: 0, y: 48 }}
+        animate={play ? { opacity: 1, y: 0 } : undefined}
+        transition={{ duration: reduced ? 0 : 1.6, delay: reduced ? 0 : delay, ease: [0.16, 1, 0.3, 1] }}
       >
         <motion.div
-          animate={reduced ? undefined : { y: [0, -bob, 0] }}
-          transition={reduced ? undefined : { duration: 6 + depth * 2, repeat: Infinity, ease: 'easeInOut', delay }}
+          animate={reduced || !active ? { y: 0 } : { y: [0, -bob, 0] }}
+          transition={
+            reduced || !active
+              ? { duration: 0.6, ease: 'easeOut' }
+              : { duration: 7 + depth * 2, repeat: Infinity, ease: 'easeInOut', delay: delay + 1.2 }
+          }
         >
           {children}
         </motion.div>
@@ -67,12 +74,29 @@ export const CinematicHero: React.FC<CinematicHeroProps> = ({ onBookDemo }) => {
   const reduced = useReducedMotion();
   const ref = useRef<HTMLElement>(null);
 
-  const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end start'] });
+  const { scrollYProgress: rawProgress } = useScroll({ target: ref, offset: ['start start', 'end start'] });
+  const scrollYProgress = useSmoothProgress(rawProgress);
+  const heroInView = useInView(ref, { amount: 0.15 });
+
+  // Hold the entrance until web fonts are ready (max 700 ms) so the headline never reflows mid-animation.
+  const [fontsReady, setFontsReady] = useState(Boolean(reduced));
+  useEffect(() => {
+    if (fontsReady) return;
+    let done = false;
+    const go = () => {
+      if (!done) {
+        done = true;
+        setFontsReady(true);
+      }
+    };
+    const t = window.setTimeout(go, 700);
+    document.fonts?.ready.then(go).catch(go);
+    return () => window.clearTimeout(t);
+  }, [fontsReady]);
+
   const contentY = useTransform(scrollYProgress, [0, 1], [0, 120]);
   const contentOpacity = useTransform(scrollYProgress, [0, 0.7], [1, 0]);
-  const contentScale = useTransform(scrollYProgress, [0, 1], [1, 0.94]);
   const horizonY = useTransform(scrollYProgress, [0, 1], [0, 80]);
-  const horizonScale = useTransform(scrollYProgress, [0, 1], [1, 1.15]);
 
   // Pointer parallax (desktop, fine pointers only)
   const rawX = useMotionValue(0);
@@ -81,7 +105,7 @@ export const CinematicHero: React.FC<CinematicHeroProps> = ({ onBookDemo }) => {
   const py = useSpring(rawY, { stiffness: 60, damping: 18, mass: 0.6 });
 
   useEffect(() => {
-    if (reduced) return;
+    if (reduced || !heroInView) return;
     if (!window.matchMedia('(pointer: fine)').matches) return;
     const onMove = (e: PointerEvent) => {
       rawX.set((e.clientX / window.innerWidth - 0.5) * 2);
@@ -89,7 +113,7 @@ export const CinematicHero: React.FC<CinematicHeroProps> = ({ onBookDemo }) => {
     };
     window.addEventListener('pointermove', onMove, { passive: true });
     return () => window.removeEventListener('pointermove', onMove);
-  }, [reduced, rawX, rawY]);
+  }, [reduced, heroInView, rawX, rawY]);
 
   const reveal = fadeUp(reduced, 16);
 
@@ -117,8 +141,8 @@ export const CinematicHero: React.FC<CinematicHeroProps> = ({ onBookDemo }) => {
         {/* violet horizon */}
         <div className="absolute left-1/2 -translate-x-1/2 top-[82%] sm:top-[80%] w-[260vw] sm:w-[170vw] max-w-[2600px] aspect-square">
           <motion.div
-            style={reduced ? undefined : { y: horizonY, scale: horizonScale }}
-            className="w-full h-full"
+            style={reduced ? undefined : { y: horizonY }}
+            className="w-full h-full will-change-transform"
           >
             <motion.div
               initial={reduced ? false : { opacity: 0, y: 60 }}
@@ -139,16 +163,16 @@ export const CinematicHero: React.FC<CinematicHeroProps> = ({ onBookDemo }) => {
       {/* ── Floating product fragments (desktop) ── */}
       <div className="absolute inset-0 hidden xl:block pointer-events-none">
         <div className="relative max-w-[1500px] h-full mx-auto scale-[0.88] 2xl:scale-100 origin-center">
-          <Floater className="left-[1%] top-[18%]" depth={1} delay={1.0} scroll={scrollYProgress} px={px} py={py} reduced={reduced}>
+          <Floater className="left-[1%] top-[18%]" depth={1} delay={0.75} scroll={scrollYProgress} px={px} py={py} reduced={reduced} active={heroInView} play={fontsReady}>
             <SavingsFragment className="-rotate-[4deg]" />
           </Floater>
-          <Floater className="left-[3%] bottom-[12%]" depth={0.6} delay={1.2} bob={6} scroll={scrollYProgress} px={px} py={py} reduced={reduced}>
+          <Floater className="left-[3%] bottom-[12%]" depth={0.6} delay={0.95} bob={6} scroll={scrollYProgress} px={px} py={py} reduced={reduced} active={heroInView} play={fontsReady}>
             <GoalFragment className="rotate-[3deg]" />
           </Floater>
-          <Floater className="right-[1%] top-[17%]" depth={0.8} delay={1.1} scroll={scrollYProgress} px={px} py={py} reduced={reduced}>
+          <Floater className="right-[1%] top-[17%]" depth={0.8} delay={0.85} scroll={scrollYProgress} px={px} py={py} reduced={reduced} active={heroInView} play={fontsReady}>
             <BudgetRingFragment className="rotate-[4deg]" />
           </Floater>
-          <Floater className="right-[3%] bottom-[13%]" depth={1.2} delay={1.3} bob={10} scroll={scrollYProgress} px={px} py={py} reduced={reduced}>
+          <Floater className="right-[3%] bottom-[13%]" depth={1.2} delay={1.05} bob={10} scroll={scrollYProgress} px={px} py={py} reduced={reduced} active={heroInView} play={fontsReady}>
             <TransactionFragment className="-rotate-[2deg]" />
           </Floater>
         </div>
@@ -156,10 +180,10 @@ export const CinematicHero: React.FC<CinematicHeroProps> = ({ onBookDemo }) => {
 
       {/* ── Copy ── */}
       <motion.div
-        style={reduced ? undefined : { y: contentY, opacity: contentOpacity, scale: contentScale }}
-        className="relative z-10 max-w-4xl mx-auto text-center flex flex-col items-center"
+        style={reduced ? undefined : { y: contentY, opacity: contentOpacity }}
+        className="relative z-10 will-change-[transform,opacity] max-w-4xl mx-auto text-center flex flex-col items-center"
       >
-        <motion.div initial="hidden" animate="visible" custom={0.1} variants={reveal}>
+        <motion.div initial="hidden" animate={fontsReady ? 'visible' : 'hidden'} custom={0.1} variants={reveal}>
           <NetWorthChip />
         </motion.div>
 
@@ -167,14 +191,15 @@ export const CinematicHero: React.FC<CinematicHeroProps> = ({ onBookDemo }) => {
           id="vq-hero-title"
           as="h1"
           immediate
+          play={fontsReady}
           delay={0.25}
           text={'Your wealth,\n*beautifully* in focus.'}
-          className="mt-8 text-[44px] leading-[1.02] sm:text-7xl lg:text-[96px] font-medium tracking-[-0.045em] text-[#F4F5F7]"
+          className="mt-8 text-[clamp(34px,11vw,44px)] leading-[1.02] sm:text-7xl lg:text-[96px] font-medium tracking-[-0.045em] text-[#F4F5F7]"
         />
 
         <motion.p
           initial="hidden"
-          animate="visible"
+          animate={fontsReady ? 'visible' : 'hidden'}
           custom={0.85}
           variants={reveal}
           className="mt-7 max-w-xl text-[15px] sm:text-[17px] leading-relaxed text-[#9BA1AD]"
@@ -185,14 +210,14 @@ export const CinematicHero: React.FC<CinematicHeroProps> = ({ onBookDemo }) => {
 
         <motion.div
           initial="hidden"
-          animate="visible"
+          animate={fontsReady ? 'visible' : 'hidden'}
           custom={1.0}
           variants={reveal}
           className="mt-9 flex flex-col sm:flex-row items-center gap-3 w-full sm:w-auto"
         >
           <Link
             to="/signup"
-            className="group relative w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-2xl bg-[#F4F5F7] text-[#0A0B0F] text-[14px] font-medium hover:bg-white transition-colors shadow-[0_18px_50px_-14px_rgba(203,199,232,0.55)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#CBC7E8] focus-visible:ring-offset-2 focus-visible:ring-offset-[#060709]"
+            className="vq-press group relative w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-2xl bg-[#F4F5F7] text-[#0A0B0F] text-[14px] font-medium hover:bg-white hover:shadow-[0_22px_60px_-12px_rgba(203,199,232,0.7)] shadow-[0_18px_50px_-14px_rgba(203,199,232,0.55)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#CBC7E8] focus-visible:ring-offset-2 focus-visible:ring-offset-[#060709]"
           >
             Get started free
             <ArrowRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" />
@@ -200,7 +225,7 @@ export const CinematicHero: React.FC<CinematicHeroProps> = ({ onBookDemo }) => {
           <button
             type="button"
             onClick={onBookDemo}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-2xl vq-glass text-[#E5E7EB] text-[14px] font-medium hover:text-white hover:border-white/20 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8B85B8]"
+            className="vq-press w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-2xl vq-glass text-[#E5E7EB] text-[14px] font-medium hover:text-white hover:border-white/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8B85B8]"
           >
             Book a Demo
           </button>
@@ -208,7 +233,7 @@ export const CinematicHero: React.FC<CinematicHeroProps> = ({ onBookDemo }) => {
 
         <motion.div
           initial="hidden"
-          animate="visible"
+          animate={fontsReady ? 'visible' : 'hidden'}
           custom={1.15}
           variants={reveal}
           className="mt-7 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[12px] text-[#6E7480]"
@@ -226,7 +251,7 @@ export const CinematicHero: React.FC<CinematicHeroProps> = ({ onBookDemo }) => {
         {/* Mobile / tablet fragments */}
         <motion.div
           initial="hidden"
-          animate="visible"
+          animate={fontsReady ? 'visible' : 'hidden'}
           custom={1.3}
           variants={reveal}
           className="xl:hidden mt-14 relative w-full max-w-md h-[200px] sm:h-[210px]"

@@ -34,7 +34,7 @@ export const FaqSection: React.FC<{ onBookDemo: () => void }> = ({ onBookDemo })
   return (
     <section
       id="faq"
-      className="relative py-24 sm:py-32 px-4 sm:px-6 lg:px-8 bg-[#07080B] border-t border-white/[0.04] scroll-mt-20"
+      className="relative py-24 sm:py-32 px-4 sm:px-6 lg:px-8 bg-gradient-to-b from-transparent via-[#08090D] to-transparent scroll-mt-20"
       aria-labelledby="vq-faq-title"
     >
       <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16">
@@ -52,7 +52,7 @@ export const FaqSection: React.FC<{ onBookDemo: () => void }> = ({ onBookDemo })
             <button
               type="button"
               onClick={onBookDemo}
-              className="mt-6 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl vq-glass text-[13.5px] text-[#E5E7EB] hover:text-white hover:border-white/20 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8B85B8]"
+              className="vq-press mt-6 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl vq-glass text-[13.5px] text-[#E5E7EB] hover:text-white hover:border-white/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8B85B8]"
             >
               Book a Demo
             </button>

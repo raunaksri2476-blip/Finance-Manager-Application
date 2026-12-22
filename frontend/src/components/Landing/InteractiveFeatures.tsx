@@ -352,6 +352,7 @@ export const InteractiveFeatures: React.FC = () => {
   const [paused, setPaused] = useState(false);
   const sectionRef = useRef<HTMLElement>(null);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const tablistRef = useRef<HTMLDivElement>(null);
   const inView = useInView(sectionRef, { amount: 0.35 });
   const autoplay = !reduced && !paused && inView;
 
@@ -360,6 +361,15 @@ export const InteractiveFeatures: React.FC = () => {
     const t = window.setTimeout(() => setActive((a) => (a + 1) % FEATURES.length), AUTO_ADVANCE_MS);
     return () => window.clearTimeout(t);
   }, [active, autoplay]);
+
+  // On narrow screens the tabs scroll sideways: keep the active one in view without moving the page.
+  useEffect(() => {
+    const list = tablistRef.current;
+    const tab = tabRefs.current[active];
+    if (!list || !tab || list.scrollWidth <= list.clientWidth) return;
+    const target = tab.offsetLeft - (list.clientWidth - tab.offsetWidth) / 2;
+    list.scrollTo({ left: Math.max(0, target), behavior: reduced ? 'auto' : 'smooth' });
+  }, [active, reduced]);
 
   const onKeyDown = useCallback((e: React.KeyboardEvent) => {
     const keys = ['ArrowDown', 'ArrowRight', 'ArrowUp', 'ArrowLeft', 'Home', 'End'];
@@ -414,11 +424,12 @@ export const InteractiveFeatures: React.FC = () => {
         >
           {/* Tabs */}
           <div
+            ref={tablistRef}
             role="tablist"
             aria-label="VYNQRO features"
             aria-orientation="vertical"
             onKeyDown={onKeyDown}
-            className="lg:col-span-5 flex lg:flex-col gap-2 overflow-x-auto lg:overflow-visible -mx-4 px-4 lg:mx-0 lg:px-0 pb-2 lg:pb-0 snap-x [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className="relative lg:col-span-5 flex lg:flex-col gap-2 overflow-x-auto lg:overflow-visible -mx-4 px-4 lg:mx-0 lg:px-0 pb-2 lg:pb-0 snap-x [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
             {FEATURES.map((f, i) => {
               const Icon = f.icon;
@@ -465,7 +476,7 @@ export const InteractiveFeatures: React.FC = () => {
                           initial={reduced ? false : { opacity: 0, height: 0 }}
                           animate={{ opacity: 1, height: 'auto' }}
                           exit={reduced ? undefined : { opacity: 0, height: 0 }}
-                          transition={{ duration: reduced ? 0 : 0.45, ease: EASE_OUT }}
+                          transition={{ duration: reduced ? 0 : 0.5, ease: EASE_OUT }}
                           className="overflow-hidden"
                         >
                           <span className="block pt-3 pl-12 text-[13.5px] leading-relaxed text-[#8E95A2]">
@@ -498,7 +509,7 @@ export const InteractiveFeatures: React.FC = () => {
               id="vq-feature-panel"
               role="tabpanel"
               aria-labelledby={`vq-tab-${current.id}`}
-              className="relative vq-glass-strong vq-ring-border rounded-[28px] p-5 sm:p-8 min-h-[420px] overflow-hidden"
+              className="relative vq-glass-strong vq-ring-border rounded-[28px] p-5 sm:p-8 overflow-hidden"
             >
               <div
                 className="absolute -top-24 -right-24 w-72 h-72 pointer-events-none"
@@ -514,20 +525,21 @@ export const InteractiveFeatures: React.FC = () => {
                   {String(active + 1).padStart(2, '0')} / {String(FEATURES.length).padStart(2, '0')}
                 </span>
               </div>
-              <p className="lg:hidden relative text-[14px] leading-relaxed text-[#9BA1AD] mb-6">{current.body}</p>
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={current.id}
-                  initial={reduced ? false : { opacity: 0, y: 16, filter: 'blur(6px)' }}
-                  animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-                  exit={reduced ? undefined : { opacity: 0, y: -10, filter: 'blur(6px)' }}
-                  transition={{ duration: reduced ? 0 : 0.45, ease: EASE_OUT }}
-                  className="relative"
-                  aria-hidden="true"
-                >
-                  <Visual reduced={reduced} />
-                </motion.div>
-              </AnimatePresence>
+              <div className="relative min-h-[330px] sm:min-h-[300px]">
+                <AnimatePresence mode="wait" initial={false}>
+                  <motion.div
+                    key={current.id}
+                    initial={reduced ? false : { opacity: 0, y: 14 }}
+                    animate={{ opacity: 1, y: 0, transition: { duration: reduced ? 0 : 0.55, ease: EASE_OUT } }}
+                    exit={reduced ? undefined : { opacity: 0, y: -8, transition: { duration: 0.2, ease: [0.4, 0, 1, 1] } }}
+                  >
+                    <p className="lg:hidden text-[14px] leading-relaxed text-[#9BA1AD] mb-6">{current.body}</p>
+                    <div aria-hidden="true">
+                      <Visual reduced={reduced} />
+                    </div>
+                  </motion.div>
+                </AnimatePresence>
+              </div>
               <p className="relative mt-6 text-[10.5px] text-[#4F5560]">Sample figures for illustration.</p>
             </div>
           </div>

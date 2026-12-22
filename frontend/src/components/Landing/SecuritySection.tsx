@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { motion, useReducedMotion } from 'framer-motion';
+import { motion, useInView, useReducedMotion } from 'framer-motion';
 import { ArrowRight, Check, KeyRound, Layers, Lock, ShieldCheck } from 'lucide-react';
 import { EASE_OUT } from './motion';
 import { Eyebrow, Reveal, RevealHeading } from './primitives';
@@ -31,8 +31,10 @@ const CONTROLS = [
 const ShieldVisual: React.FC = () => {
   const reduced = useReducedMotion();
   const rings = [320, 240, 160];
+  const ref = useRef<HTMLDivElement>(null);
+  const inView = useInView(ref, { amount: 0.1 });
   return (
-    <div className="relative aspect-square w-full max-w-[420px] mx-auto flex items-center justify-center" aria-hidden="true">
+    <div ref={ref} className="relative aspect-square w-full max-w-[420px] mx-auto flex items-center justify-center" aria-hidden="true">
       <div
         className="absolute inset-0 rounded-full"
         style={{ background: 'radial-gradient(circle, rgba(120,112,181,0.22) 0%, rgba(6,7,9,0) 62%)' }}
@@ -47,7 +49,7 @@ const ShieldVisual: React.FC = () => {
           viewport={{ once: true, amount: 0.4 }}
           transition={{ duration: reduced ? 0 : 1.1, delay: reduced ? 0 : 0.12 * i, ease: EASE_OUT }}
         >
-          {!reduced && (
+          {!reduced && inView && (
             <motion.div
               className="absolute inset-0"
               animate={{ rotate: i % 2 ? -360 : 360 }}
@@ -121,11 +123,12 @@ export const SecuritySection: React.FC = () => {
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true, amount: 0.4 }}
                   transition={{ duration: reduced ? 0 : 0.6, delay: reduced ? 0 : 0.08 * i, ease: EASE_OUT }}
-                  className="group vq-glass rounded-2xl p-5 hover:border-white/[0.14] transition-colors duration-300"
                 >
+                  <div className="group h-full vq-glass vq-lift rounded-2xl p-5">
                   <Icon className="w-[18px] h-[18px] text-[#A8A3C9] group-hover:text-[#E4E2F4] transition-colors" strokeWidth={1.6} />
                   <div className="mt-3 text-[14px] font-medium text-[#F4F5F7]">{c.title}</div>
                   <p className="mt-1.5 text-[12.5px] leading-relaxed text-[#8E95A2]">{c.body}</p>
+                  </div>
                 </motion.li>
               );
             })}

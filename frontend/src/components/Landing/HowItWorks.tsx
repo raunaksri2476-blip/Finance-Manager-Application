@@ -1,7 +1,7 @@
 import React, { useRef } from 'react';
 import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
 import { Sparkles, UserPlus, FolderKanban } from 'lucide-react';
-import { EASE_OUT } from './motion';
+import { EASE_OUT, useSmoothProgress } from './motion';
 import { Eyebrow, RevealHeading } from './primitives';
 
 const STEPS = [
@@ -25,13 +25,14 @@ const STEPS = [
 export const HowItWorks: React.FC = () => {
   const reduced = useReducedMotion();
   const ref = useRef<HTMLDivElement>(null);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ['start 0.75', 'end 0.55'] });
+  const { scrollYProgress: raw } = useScroll({ target: ref, offset: ['start 0.75', 'end 0.55'] });
+  const scrollYProgress = useSmoothProgress(raw);
   const fill = useTransform(scrollYProgress, [0, 1], [0, 1]);
 
   return (
     <section
       id="how-it-works"
-      className="relative py-24 sm:py-32 px-4 sm:px-6 lg:px-8 bg-[#07080B] border-y border-white/[0.04] scroll-mt-20"
+      className="relative py-24 sm:py-32 px-4 sm:px-6 lg:px-8 bg-gradient-to-b from-transparent via-[#08090D] to-transparent scroll-mt-20"
       aria-labelledby="vq-how-title"
     >
       <div className="max-w-6xl mx-auto">
