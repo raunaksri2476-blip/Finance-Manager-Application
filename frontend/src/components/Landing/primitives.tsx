@@ -1,0 +1,169 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { motion, useInView, useReducedMotion } from 'framer-motion';
+import { EASE_OUT, fadeUp, maskRise, stagger, VIEWPORT_ONCE } from './motion';
+
+/** Small uppercase label that introduces a section. */
+export const Eyebrow: React.FC<{ children: React.ReactNode; className?: string }> = ({
+  children,
+  className = ''
+}) => (
+  <div
+    className={`inline-flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.22em] text-[#A8A3C9] ${className}`}
+  >
+    <span className="h-px w-6 bg-gradient-to-r from-transparent to-[#8B85B8]" aria-hidden="true" />
+    {children}
+  </div>
+);
+
+type HeadingTag = 'h1' | 'h2' | 'h3';
+
+/**
+ * Display heading whose words rise out of a mask in sequence when scrolled into view.
+ * Wrap a word in `*asterisks*` to render it as the serif italic accent.
+ */
+export const RevealHeading: React.FC<{
+  text: string;
+  as?: HeadingTag;
+  className?: string;
+  delay?: number;
+  immediate?: boolean;
+  id?: string;
+}> = ({ text, as = 'h2', className = '', delay = 0, immediate = false, id }) => {
+  const reduced = useReducedMotion();
+  const Tag = motion[as];
+  const lines = text.split('\n');
+
+  return (
+    <Tag
+      id={id}
+      className={className}
+      initial="hidden"
+      {...(immediate ? { animate: 'visible' } : { whileInView: 'visible', viewport: VIEWPORT_ONCE })}
+      variants={stagger(reduced, 0.06, delay)}
+      aria-label={text.replace(/\*/g, '').replace(/\n/g, ' ')}
+    >
+      {lines.map((line, li) => (
+        <span key={li} className="block" aria-hidden="true">
+          {line.split(' ').map((raw, wi) => {
+            const accent = /^\*[^*]+\*[.,!?;:]*$/.test(raw);
+            const word = raw.replace(/\*/g, '');
+            return (
+              <span
+                key={`${li}-${wi}`}
+                className="inline-block overflow-hidden align-bottom pb-[0.08em] -mb-[0.08em] mr-[0.24em] last:mr-0"
+              >
+                <motion.span
+                  variants={maskRise(reduced)}
+                  className={`inline-block ${accent ? 'vq-serif text-[#CBC7E8]' : ''}`}
+                >
+                  {word}
+                </motion.span>
+              </span>
+            );
+          })}
+        </span>
+      ))}
+    </Tag>
+  );
+};
+
+/** Generic fade-up wrapper triggered on scroll. */
+export const Reveal: React.FC<{
+  children: React.ReactNode;
+  delay?: number;
+  className?: string;
+  distance?: number;
+  as?: 'div' | 'p' | 'li' | 'section';
+}> = ({ children, delay = 0, className = '', distance = 18, as = 'div' }) => {
+  const reduced = useReducedMotion();
+  const Comp = motion[as];
+  return (
+    <Comp
+      className={className}
+      initial="hidden"
+      whileInView="visible"
+      viewport={VIEWPORT_ONCE}
+      custom={delay}
+      variants={fadeUp(reduced, distance)}
+    >
+      {children}
+    </Comp>
+  );
+};
+
+/** Counts up to `value` once visible. Formatting is Indian-locale aware. */
+export const CountUp: React.FC<{
+  value: number;
+  prefix?: string;
+  suffix?: string;
+  decimals?: number;
+  duration?: number;
+  className?: string;
+}> = ({ value, prefix = '', suffix = '', decimals = 0, duration = 1.6, className = '' }) => {
+  const ref = useRef<HTMLSpanElement>(null);
+  const inView = useInView(ref, { once: true, amount: 0.6 });
+  const reduced = useReducedMotion();
+  const [display, setDisplay] = useState(reduced ? value : 0);
+
+  useEffect(() => {
+    if (!inView) return;
+    if (reduced) {
+      setDisplay(value);
+      return;
+    }
+    let raf = 0;
+    const start = performance.now();
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - start) / (duration * 1000));
+      const eased = 1 - Math.pow(1 - t, 3);
+      setDisplay(value * eased);
+      if (t < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [inView, reduced, value, duration]);
+
+  const formatted = display.toLocaleString('en-IN', {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals
+  });
+
+  return (
+    <span ref={ref} className={`tabular-nums ${className}`}>
+      {prefix}
+      {formatted}
+      {suffix}
+    </span>
+  );
+};
+
+/** Translucent glass surface with hairline border and top highlight. */
+export const Glass: React.FC<{
+  children: React.ReactNode;
+  className?: string;
+  strong?: boolean;
+}> = ({ children, className = '', strong = false }) => (
+  <div className={`${strong ? 'vq-glass-strong' : 'vq-glass'} ${className}`}>{children}</div>
+);
+
+/** Thin animated progress bar used inside product fragments. */
+export const ProgressBar: React.FC<{
+  value: number;
+  color?: string;
+  className?: string;
+  delay?: number;
+}> = ({ value, color = '#8B85B8', className = '', delay = 0 }) => {
+  const reduced = useReducedMotion();
+  return (
+    <div className={`h-1.5 rounded-full bg-white/[0.06] overflow-hidden ${className}`}>
+      <motion.div
+        className="h-full rounded-full"
+        style={{ background: color, transformOrigin: 'left' }}
+        initial={reduced ? { scaleX: value / 100 } : { scaleX: 0 }}
+        whileInView={{ scaleX: value / 100 }}
+        viewport={{ once: true, amount: 0.6 }}
+        transition={reduced ? { duration: 0 } : { duration: 1.2, delay, ease: EASE_OUT }}
+      />
+    </div>
+  );
+};

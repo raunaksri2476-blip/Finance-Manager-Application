@@ -26,5 +26,10 @@
         "service": "frontend"
       }
     }
-  ]
+  ],
+  "git": {
+    "deploymentEnabled": {
+      "landing/cinematic-redesign": false
+    }
+  }
 }
