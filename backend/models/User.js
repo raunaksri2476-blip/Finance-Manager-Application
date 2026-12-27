@@ -13,8 +13,16 @@ const userSchema = new mongoose.Schema(
     dateFormat: { type: String, default: 'DD/MM/YYYY' },
     // Raising this number signs the user out of every device.
     tokenVersion: { type: Number, default: 0 },
-    failedLogins: { type: Number, default: 0, select: false },
-    lockedUntil: { type: Date, default: null, select: false },
+    emailVerified: { type: Boolean, default: false },
+    emailTokenHash: { type: String, default: null, select: false },
+    emailTokenExpires: { type: Date, default: null, select: false },
+    mfaEnabled: { type: Boolean, default: false },
+    // Encrypted authenticator keys: the one in use and one that is being set up.
+    mfaSecret: { type: String, default: null, select: false },
+    mfaPendingSecret: { type: String, default: null, select: false },
+    // Time step of the last accepted code, so a code works only once.
+    mfaLastStep: { type: Number, default: 0, select: false },
+    mfaRecoveryHashes: { type: [String], default: [], select: false },
     resetTokenHash: { type: String, default: null, select: false },
     resetTokenExpires: { type: Date, default: null, select: false },
   },
@@ -30,5 +38,8 @@ userSchema.pre('save', async function hashPassword() {
 userSchema.methods.matchPassword = function matchPassword(candidate) {
   return bcrypt.compare(candidate, this.password);
 };
+
+userSchema.index({ resetTokenHash: 1 }, { sparse: true });
+userSchema.index({ emailTokenHash: 1 }, { sparse: true });
 
 module.exports = mongoose.model('User', userSchema);

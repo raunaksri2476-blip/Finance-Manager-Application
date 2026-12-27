@@ -29,10 +29,15 @@ const email = z.string({ error: 'Email is required.' }).trim().toLowerCase().max
 // bcrypt ignores everything after 72 bytes, so longer passwords are refused instead of cut.
 const newPassword = z
   .string({ error: 'Password is required.' })
-  .min(8, 'Use at least 8 characters.')
+  .min(10, 'Use at least 10 characters.')
   .refine((p) => Buffer.byteLength(p) <= 72, 'Use at most 72 characters.')
   .refine((p) => /[a-z]/i.test(p) && /\d/.test(p), 'Use at least one letter and one number.');
 const password = z.string({ error: 'Password is required.' }).min(1, 'Password is required.').max(200);
+
+// Six digits from the authenticator app, or one of the recovery codes.
+const code = z.string({ error: 'Enter the code.' }).trim().toLowerCase().max(40).transform((v) => v.replace(/[\s-]/g, ''))
+  .pipe(z.string().regex(/^(\d{6}|[a-z2-7]{16})$/, 'Enter the 6 digits from your app, or a recovery code.'));
+const linkToken = z.string({ error: 'This link is not valid.' }).regex(/^[a-f\d]{64}$/, 'This link is not valid.');
 
 const account = z.object({
   name: text('Account name', 60),
@@ -77,7 +82,7 @@ module.exports = {
   }),
   login: z.object({ email, password }),
   forgotPassword: z.object({ email }),
-  resetPassword: z.object({ token: z.string().regex(/^[a-f\d]{64}$/, 'This reset link is not valid.'), password: newPassword }),
+  resetPassword: z.object({ token: linkToken, password: newPassword }),
   profile: z.object({
     name: text('Name', 80).optional(),
     phone: z.string().trim().regex(/^(\+?[\d\s-]{7,18})?$/, 'Enter a valid phone number.').optional(),
@@ -85,9 +90,14 @@ module.exports = {
     dateFormat: z.enum(DATE_FORMATS).optional(),
   }),
   changePassword: z.object({ currentPassword: password, newPassword }),
-  deleteUser: z.object({ password }),
+  confirmPassword: z.object({ password }),
+  changeEmail: z.object({ email, password }),
+  verifyEmail: z.object({ token: linkToken }),
+  code: z.object({ code }),
+  disableMfa: z.object({ password, code }),
   account,
-  accountUpdate: account.partial(),
+  // `previousBalance` is what the person saw, so a newer balance is never overwritten unseen.
+  accountUpdate: account.partial().extend({ previousBalance: signedAmount.optional() }),
   category: z.object({
     name: text('Name', 40),
     type: z.enum(['income', 'expense'], { error: 'Choose income or expense.' }),

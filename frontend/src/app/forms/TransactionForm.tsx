@@ -1,4 +1,5 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
+import { newSubmission } from '../lib/api';
 import { currencySymbol, localToday, parseAmount } from '../lib/format';
 import { useMoney } from '../lib/money';
 import { useAccounts, useCategories, useSaveTransaction, useUser } from '../lib/queries';
@@ -15,6 +16,7 @@ export const TransactionForm: React.FC<{ transaction?: Transaction; onDone: () =
   const { data: accounts = [] } = useAccounts();
   const { data: categories = [] } = useCategories();
   const save = useSaveTransaction();
+  const [submission] = useState(newSubmission);
 
   const form = useForm({
     type: (transaction?.type || 'expense') as FlowType,
@@ -49,7 +51,7 @@ export const TransactionForm: React.FC<{ transaction?: Transaction; onDone: () =
       date: !v.date ? 'Choose a date.' : v.date > localToday() && 'The date cannot be in the future.'
     }),
     async (v) => {
-      await save.mutateAsync({ ...v, id: transaction?.id, amount: parseAmount(v.amount), title: v.title.trim(), accountId });
+      await save.mutateAsync({ ...v, id: transaction?.id, submission, amount: parseAmount(v.amount), title: v.title.trim(), accountId });
       localStorage.setItem(LAST_ACCOUNT, accountId);
       toast.success(transaction ? 'Transaction updated' : 'Transaction added');
       onDone();

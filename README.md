@@ -46,15 +46,27 @@ cd frontend && npm run build  # type check and production build
 | Variable | |
 | --- | --- |
 | `MONGODB_URI` | Required. An existing MongoDB replica set works too. |
-| `JWT_SECRET` | Optional, at least 32 characters. Without it the API creates a random key and keeps it in the database. |
-| `RESEND_API_KEY`, `EMAIL_FROM` | Optional. Needed for "Forgot your password?" emails. |
+| `DATA_ENCRYPTION_KEY` | Recommended, at least 32 random characters. Encrypts the keys of two-step login. Without it the API uses a random key that it keeps in the database. Never change it once it is set. |
+| `RESEND_API_KEY`, `EMAIL_FROM` | Optional. Needed for password reset, email confirmation and security notices. |
 | `APP_URL` | Optional. The public address, if you use your own domain. |
 
 Preview releases use the separate database `vynqro_preview`, so tests never touch real data. Without a database the landing page works and sign-in says that the service is not available.
 
 ## How it works
 
-- **Sign-in** uses an `httpOnly` cookie. Passwords are hashed with bcrypt. Changing a password signs out other devices.
 - **Balances** change together with their transaction in one database transaction, so they cannot drift apart. This needs a replica set, which Atlas always is.
 - **Dates** are calendar days without a time zone. The browser sends its own "today", so months and budgets follow the user's calendar.
 - **Goals** track progress only. Contributions do not move money between accounts.
+
+## Security
+
+| Area | What protects it |
+| --- | --- |
+| Sessions | A random token in an `httpOnly`, `Secure`, `SameSite=Strict`, `__Host-` cookie; the database holds only its hash. Tokens are replaced every 15 minutes, and a replaced token that turns up again ends the session. A session ends after a day without use, after a week, at log out, and when the password, email or two-step login changes. |
+| Login | bcrypt (cost 12), no common passwords, optional authenticator codes with recovery codes. 10 tries per address and 50 per account and hour, counted in the database for all server instances, with the same answer for unknown emails. |
+| Data of other users | Every query names its owner. `utils/tenant.js` makes a query without one fail. |
+| Requests | JSON only, checked by a schema that drops unknown fields; no MongoDB operators; changes need this site's `Origin`. |
+| Money | Balances change in one database transaction. Repeated submissions carry an `Idempotency-Key` and are saved once. |
+| Previews | Use the database `vynqro_preview`, never the real one. |
+
+`npm test` in `backend/` runs the attack tests in `test/security.test.js` and `test/login.test.js` on a throwaway database.

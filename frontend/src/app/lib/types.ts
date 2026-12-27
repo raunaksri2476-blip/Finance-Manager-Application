@@ -7,6 +7,10 @@ export interface User {
   phone: string;
   currency: string;
   dateFormat: string;
+  emailVerified: boolean;
+  /** False while the site has no email service, or when the address is confirmed. */
+  canVerifyEmail: boolean;
+  mfaEnabled: boolean;
   createdAt: string;
 }
 

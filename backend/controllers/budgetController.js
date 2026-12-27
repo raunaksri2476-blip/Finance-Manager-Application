@@ -3,6 +3,7 @@ const Category = require('../models/Category');
 const { getBudgetsWithSpending } = require('../services/budgetService');
 const { checkBudgetAlerts } = require('../services/notificationService');
 const { AppError } = require('../utils/http');
+const { requireRoom } = require('../utils/quota');
 
 const respondWith = async (req, res, status, budget) => {
   await checkBudgetAlerts(req.user, req.today, [budget.categoryID]);
@@ -15,6 +16,7 @@ const getBudgets = async (req, res) => res.json({ budgets: await getBudgetsWithS
 const createBudget = async (req, res) => {
   const userID = req.user._id;
   const { categoryId, limit, period, alertThreshold } = req.data;
+  await requireRoom(Budget, userID);
   if (!(await Category.exists({ _id: categoryId, userID, categoryType: 'Expense' }))) {
     throw new AppError(400, 'Choose one of your expense categories.', { fields: { categoryId: 'Choose an expense category.' } });
   }

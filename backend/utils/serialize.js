@@ -1,3 +1,4 @@
+const { isEmailConfigured } = require('../services/emailService');
 const { round2, percent } = require('./money');
 const { toDay, daysBetween } = require('./dates');
 
@@ -12,6 +13,9 @@ const user = (u) => ({
   phone: u.phone || '',
   currency: u.currency,
   dateFormat: u.dateFormat,
+  emailVerified: Boolean(u.emailVerified),
+  canVerifyEmail: isEmailConfigured() && !u.emailVerified,
+  mfaEnabled: Boolean(u.mfaEnabled),
   createdAt: u.createdAt,
 });
 

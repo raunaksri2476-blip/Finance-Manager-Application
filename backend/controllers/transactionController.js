@@ -6,6 +6,8 @@ const { checkBudgetAlerts } = require('../services/notificationService');
 const { AppError } = require('../utils/http');
 const { addMoney, round2 } = require('../utils/money');
 const { addDays, toDay } = require('../utils/dates');
+const { requireRoom } = require('../utils/quota');
+const transactionRefs = require('../utils/refs');
 const serialize = require('../utils/serialize');
 
 const EXPORT_LIMIT = 20000;
@@ -17,8 +19,8 @@ const SORTS = {
   lowest: { amount: 1, _id: 1 },
 };
 
-const withRefs = (query) =>
-  query.populate('accountID', 'accountName').populate('categoryID', 'categoryName categoryType icon color isEssential isFallback');
+const withRefs = (query, userID) => query.populate(transactionRefs(userID));
+const present = async (userID, _id) => serialize.transaction(await withRefs(Transaction.findOne({ _id, userID }), userID).lean());
 
 const effect = (type, amount) => (type === 'Income' ? amount : -amount);
 
@@ -28,7 +30,8 @@ const applyToBalance = async (userID, accountID, delta, session) => {
 };
 
 const requireCategory = async (userID, categoryID, type, session) => {
-  const category = await Category.findOne({ _id: categoryID, userID, categoryType: type }).session(session || null);
+  // A write, so that deleting the category at the same moment conflicts instead of leaving a loose end.
+  const category = await Category.findOneAndUpdate({ _id: categoryID, userID, categoryType: type }, { lastUsedAt: new Date() }, { session, timestamps: false });
   if (!category) {
     throw new AppError(400, 'Choose a category that matches the transaction type.', { fields: { categoryId: 'Choose a matching category.' } });
   }
@@ -63,7 +66,7 @@ const getTransactions = async (req, res) => {
   // Aggregation does not cast ids the way find() does.
   const match = Transaction.find(filter).cast(Transaction, { ...filter });
   const [items, totals] = await Promise.all([
-    withRefs(Transaction.find(filter)).sort(SORTS[sort]).skip((page - 1) * limit).limit(limit).lean(),
+    withRefs(Transaction.find(filter), req.user._id).sort(SORTS[sort]).skip((page - 1) * limit).limit(limit).lean(),
     Transaction.aggregate([
       { $match: match },
       { $group: { _id: '$transactionType', count: { $sum: 1 }, amount: { $sum: '$amount' } } },
@@ -82,8 +85,20 @@ const getTransactions = async (req, res) => {
   });
 };
 
+/** The same submission arrived twice: answers with what the first one saved. */
+const repeatOf = async (userID, clientKey, { amount, type, accountId }) => {
+  const saved = await Transaction.findOne({ userID, clientKey }).lean();
+  if (!saved) throw new AppError(409, 'This was already sent. Please check your transactions.');
+  if (saved.amount !== amount || saved.transactionType !== TYPE[type] || String(saved.accountID) !== accountId) {
+    throw new AppError(409, 'This transaction was already saved with other values. Please check your transactions.');
+  }
+  return saved;
+};
+
 const createTransaction = async (req, res) => {
   const userID = req.user._id;
+  const clientKey = req.submissionKey;
+  await requireRoom(Transaction, userID);
   const { title, amount, type, accountId, categoryId, date, notes } = req.data;
   const transactionType = TYPE[type];
 
@@ -91,14 +106,17 @@ const createTransaction = async (req, res) => {
     await requireCategory(userID, categoryId, transactionType, session);
     await applyToBalance(userID, accountId, effect(transactionType, amount), session);
     const [doc] = await Transaction.create(
-      [{ userID, accountID: accountId, categoryID: categoryId, amount, transactionType, transactionDate: date, description: title, notes }],
+      [{ userID, accountID: accountId, categoryID: categoryId, amount, transactionType, transactionDate: date, description: title, notes, clientKey }],
       { session }
     );
     return doc;
+  }).catch((err) => {
+    if (err.code === 11000 && err.keyPattern?.clientKey) return repeatOf(userID, clientKey, req.data);
+    throw err;
   });
 
   await checkBudgetAlerts(req.user, req.today, [categoryId]);
-  res.status(201).json({ transaction: serialize.transaction(await withRefs(Transaction.findById(created._id)).lean()) });
+  res.status(201).json({ transaction: await present(userID, created._id) });
 };
 
 const updateTransaction = async (req, res) => {
@@ -127,7 +145,7 @@ const updateTransaction = async (req, res) => {
   });
 
   await checkBudgetAlerts(req.user, req.today, [updated.categoryID]);
-  res.json({ transaction: serialize.transaction(await withRefs(Transaction.findById(updated._id)).lean()) });
+  res.json({ transaction: await present(userID, updated._id) });
 };
 
 const deleteTransaction = async (req, res) => {
@@ -150,7 +168,7 @@ const csvCell = (value) => {
 const exportTransactions = async (req, res) => {
   const { sort, page, limit, ...filters } = req.data; // eslint-disable-line no-unused-vars
   const filter = await buildFilter(req.user._id, filters);
-  const items = await withRefs(Transaction.find(filter)).sort(SORTS[sort]).limit(EXPORT_LIMIT).lean();
+  const items = await withRefs(Transaction.find(filter), req.user._id).sort(SORTS[sort]).limit(EXPORT_LIMIT).lean();
 
   const rows = items.map(serialize.transaction).map((t) =>
     [t.date, t.title, t.category?.name, t.account.name, t.type, t.type === 'income' ? t.amount : -t.amount, t.notes].map(csvCell).join(',')

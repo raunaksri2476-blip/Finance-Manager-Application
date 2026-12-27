@@ -1,33 +1,34 @@
 const express = require('express');
-const rateLimit = require('express-rate-limit');
 const auth = require('../controllers/authController');
-const { protect } = require('../middleware/authMiddleware');
+const mfa = require('../controllers/mfaController');
+const { protect, awaitingCode } = require('../middleware/authMiddleware');
 const validate = require('../middleware/validate');
+const { limit } = require('../services/throttle');
 const { asyncHandler: h } = require('../utils/http');
 const schemas = require('../utils/schemas');
 
 const router = express.Router();
+const byUser = { by: 'user' };
 
-const limit = (max, minutes) =>
-  rateLimit({
-    windowMs: minutes * 60 * 1000,
-    max,
-    standardHeaders: true,
-    legacyHeaders: false,
-    skip: () => process.env.NODE_ENV === 'test',
-    message: { message: 'Too many attempts. Please wait a few minutes and try again.' },
-  });
+router.post('/register', limit('register', 10, 60), validate(schemas.register), h(auth.registerUser));
+router.post('/login', limit('login-address', 30, 15), validate(schemas.login), h(auth.loginUser));
+router.post('/login/code', limit('login-code', 30, 15), awaitingCode, validate(schemas.code), h(mfa.finishLogin));
+router.post('/logout', h(auth.logoutUser));
+router.post('/forgot-password', limit('forgot', 5, 15), validate(schemas.forgotPassword), h(auth.forgotPassword));
+router.post('/reset-password', limit('reset', 10, 15), validate(schemas.resetPassword), h(auth.resetPassword));
+router.post('/verify-email', limit('verify', 10, 15), validate(schemas.verifyEmail), h(auth.verifyEmail));
 
-router.post('/register', limit(10, 60), validate(schemas.register), h(auth.registerUser));
-router.post('/login', limit(30, 15), validate(schemas.login), h(auth.loginUser));
-router.post('/logout', auth.logoutUser);
-router.post('/forgot-password', limit(5, 15), validate(schemas.forgotPassword), h(auth.forgotPassword));
-router.post('/reset-password', limit(10, 15), validate(schemas.resetPassword), h(auth.resetPassword));
-
-router.get('/me', protect, auth.getUserProfile);
-router.delete('/me', protect, limit(10, 15), validate(schemas.deleteUser), h(auth.deleteUser));
-router.put('/profile', protect, validate(schemas.profile), h(auth.updateUserProfile));
-router.put('/change-password', protect, limit(10, 15), validate(schemas.changePassword), h(auth.changePassword));
-router.post('/logout-others', protect, h(auth.logoutOtherDevices));
+// Everything below needs a session. Wrong passwords and codes are limited per user in the controllers.
+router.use(protect);
+router.get('/me', auth.getUserProfile);
+router.delete('/me', validate(schemas.confirmPassword), h(auth.deleteUser));
+router.put('/profile', limit('profile', 30, 15, byUser), validate(schemas.profile), h(auth.updateUserProfile));
+router.put('/change-password', limit('change-password', 10, 15, byUser), validate(schemas.changePassword), h(auth.changePassword));
+router.put('/email', limit('change-email', 5, 60, byUser), validate(schemas.changeEmail), h(auth.changeEmail));
+router.post('/verify-email/send', limit('verify-send', 3, 60, byUser), h(auth.resendVerification));
+router.post('/logout-others', limit('logout-others', 20, 15, byUser), h(auth.logoutOtherDevices));
+router.post('/mfa/setup', limit('mfa-setup', 10, 15, byUser), validate(schemas.confirmPassword), h(mfa.setup));
+router.post('/mfa/enable', validate(schemas.code), h(mfa.enable));
+router.post('/mfa/disable', validate(schemas.disableMfa), h(mfa.disable));
 
 module.exports = router;

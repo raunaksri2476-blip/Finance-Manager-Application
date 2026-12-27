@@ -19,7 +19,7 @@ export const setSignedOutHandler = (handler: () => void) => {
   onSignedOut = handler;
 };
 
-const request = async (method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<Response> => {
+const request = async (method: string, path: string, body?: unknown, signal?: AbortSignal, submission?: string): Promise<Response> => {
   const timeout = new AbortController();
   const timer = window.setTimeout(() => timeout.abort(), TIMEOUT_MS);
   const cancel = () => timeout.abort();
@@ -32,6 +32,7 @@ const request = async (method: string, path: string, body?: unknown, signal?: Ab
       credentials: 'same-origin',
       headers: {
         'X-Client-Date': localToday(),
+        ...(submission && { 'Idempotency-Key': submission }),
         ...(body !== undefined && { 'Content-Type': 'application/json' })
       },
       body: body === undefined ? undefined : JSON.stringify(body),
@@ -57,12 +58,15 @@ const request = async (method: string, path: string, body?: unknown, signal?: Ab
   return response;
 };
 
-const json = async <T>(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<T> =>
-  (await request(method, path, body, signal)).json();
+const json = async <T>(method: string, path: string, body?: unknown, signal?: AbortSignal, submission?: string): Promise<T> =>
+  (await request(method, path, body, signal, submission)).json();
+
+/** Names one submission of a form. Sent again after a lost connection, the server saves it only once. */
+export const newSubmission = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
 
 export const api = {
   get: <T>(path: string, signal?: AbortSignal) => json<T>('GET', path, undefined, signal),
-  post: <T>(path: string, body: unknown = {}) => json<T>('POST', path, body),
+  post: <T>(path: string, body: unknown = {}, submission?: string) => json<T>('POST', path, body, undefined, submission),
   put: <T>(path: string, body: unknown = {}) => json<T>('PUT', path, body),
   delete: <T>(path: string, body?: unknown) => json<T>('DELETE', path, body),
 

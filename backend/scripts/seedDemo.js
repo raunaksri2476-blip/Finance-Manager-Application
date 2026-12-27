@@ -29,7 +29,7 @@ let cookie = '';
 const call = async (method, path, body) => {
   const response = await fetch(new URL(`/api${path}`, base), {
     method,
-    headers: { 'Content-Type': 'application/json', ...(cookie && { Cookie: cookie }) },
+    headers: { 'Content-Type': 'application/json', Origin: base.origin, ...(cookie && { Cookie: cookie }) },
     body: body && JSON.stringify(body),
   });
   const set = response.headers.get('set-cookie');

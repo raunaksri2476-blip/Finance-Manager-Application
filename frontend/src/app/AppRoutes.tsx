@@ -3,7 +3,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { Route, Routes } from 'react-router-dom';
 import './app.css';
 import { AuthLayout } from './auth/AuthLayout';
-import { ForgotPasswordPage, LoginPage, RegisterPage, ResetPasswordPage } from './auth/AuthPages';
+import { ForgotPasswordPage, LoginPage, RegisterPage, ResetPasswordPage, VerifyEmailPage } from './auth/AuthPages';
 import { setSignedOutHandler } from './lib/api';
 import { closeAll } from './lib/overlays';
 import { ME_KEY, enterSession, queryClient } from './lib/queries';
@@ -33,6 +33,7 @@ const AppRoutes: React.FC = () => {
             <Route path="/register" element={<RegisterPage />} />
             <Route path="/forgot-password" element={<ForgotPasswordPage />} />
             <Route path="/reset-password" element={<ResetPasswordPage />} />
+            <Route path="/verify-email" element={<VerifyEmailPage />} />
           </Route>
           <Route element={<AppShell />}>
             {SCREENS.map(({ path, Screen }) => <Route key={path} path={path} element={<Screen />} />)}

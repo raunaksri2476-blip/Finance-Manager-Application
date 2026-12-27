@@ -166,8 +166,8 @@ const useWrite = <V, R>(run: (input: V) => Promise<R>, refresh: Key[]) => {
 };
 
 /** Creates a record, or updates it when it already has an id. */
-const save = <R>(path: string) => ({ id, ...body }: { id?: string } & Record<string, unknown>) =>
-  id ? api.put<R>(`${path}/${id}`, body) : api.post<R>(path, body);
+const save = <R>(path: string) => ({ id, submission, ...body }: { id?: string; submission?: string } & Record<string, unknown>) =>
+  id ? api.put<R>(`${path}/${id}`, body) : api.post<R>(path, body, submission);
 
 const MONEY: Key[] = ['transactions', 'accounts', 'budgets', 'reports', 'notifications'];
 
@@ -220,8 +220,8 @@ export const useSaveGoal = () => useWrite(save<{ goal: Goal }>('/goals'), GOALS)
 export const useDeleteGoal = () => useWrite((id: string) => api.delete(`/goals/${id}`), GOALS);
 export const useContribute = () =>
   useWrite(
-    ({ id, ...body }: { id: string; amount: number; date: string; note: string }) =>
-      api.post<{ goal: Goal }>(`/goals/${id}/contributions`, body),
+    ({ id, submission, ...body }: { id: string; submission: string; amount: number; date: string; note: string }) =>
+      api.post<{ goal: Goal }>(`/goals/${id}/contributions`, body, submission),
     GOALS
   );
 export const useRemoveContribution = () =>

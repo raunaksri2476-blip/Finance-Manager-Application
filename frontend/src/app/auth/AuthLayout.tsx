@@ -14,7 +14,8 @@ export const AuthLayout: React.FC = () => {
   const me = useMe();
   const destination = useDestination();
   const { pathname } = useLocation();
-  if (me.data) return <Navigate to={destination} replace />;
+  // A confirmation link works for a signed-in person as well.
+  if (me.data && pathname !== '/verify-email') return <Navigate to={destination} replace />;
   if (me.isPending) return <SplashScreen />;
   if (me.isError) return <ServiceProblem error={me.error} onRetry={() => void me.refetch()} />;
   return (

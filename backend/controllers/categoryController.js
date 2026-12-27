@@ -3,6 +3,7 @@ const Category = require('../models/Category');
 const Transaction = require('../models/Transaction');
 const { withTransaction } = require('../config/db');
 const { AppError } = require('../utils/http');
+const { requireRoom } = require('../utils/quota');
 const serialize = require('../utils/serialize');
 
 const DUPLICATE = 'You already have a category with this name.';
@@ -18,6 +19,7 @@ const getCategories = async (req, res) => {
 
 const createCategory = async (req, res) => {
   const { name, type, icon, color, isEssential } = req.data;
+  await requireRoom(Category, req.user._id);
   const category = await Category.create({
     userID: req.user._id,
     categoryName: name,

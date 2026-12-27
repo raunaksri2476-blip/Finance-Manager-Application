@@ -2,6 +2,7 @@ const mongoose = require('mongoose');
 const Goal = require('../models/Goal');
 const { notifyGoalComplete } = require('../services/notificationService');
 const { AppError } = require('../utils/http');
+const { requireRoom, MAX_CONTRIBUTIONS } = require('../utils/quota');
 const serialize = require('../utils/serialize');
 
 const missing = () => new AppError(404, 'This goal no longer exists.');
@@ -21,6 +22,7 @@ const getGoals = async (req, res) => {
 
 const createGoal = async (req, res) => {
   const { name, target, saved, deadline, description } = req.data;
+  await requireRoom(Goal, req.user._id);
   const goal = await Goal.create({
     userID: req.user._id,
     goalName: name,
@@ -47,15 +49,24 @@ const updateGoal = async (req, res) => {
 
 const addContribution = async (req, res) => {
   const { amount, date, note } = req.data;
-  const entry = { _id: new mongoose.Types.ObjectId(), amount, date: date || req.today, note: note || '' };
+  const clientKey = req.submissionKey;
+  const own = { _id: req.params.id, userID: req.user._id };
+  const entry = { _id: new mongoose.Types.ObjectId(), amount, date: date || req.today, note: note || '', ...(clientKey && { clientKey }) };
   const goal = await Goal.findOneAndUpdate(
-    { _id: req.params.id, userID: req.user._id },
+    { ...own, ...(clientKey && { 'contributions.clientKey': { $ne: clientKey } }), [`contributions.${MAX_CONTRIBUTIONS - 1}`]: { $exists: false } },
     // $literal keeps a note such as "$name" from being read as a field path.
     [{ $set: { contributions: { $concatArrays: ['$contributions', [{ $literal: entry }]] } } }, RESUM],
     { returnDocument: 'after', updatePipeline: true }
   );
-  if (!goal) throw missing();
-  await respondWith(req, res, 201, goal);
+  if (!goal) {
+    const existing = await Goal.findOne(own);
+    if (!existing) throw missing();
+    const saved = clientKey && existing.contributions.find((c) => c.clientKey === clientKey);
+    if (!saved) throw new AppError(409, `A goal can have at most ${MAX_CONTRIBUTIONS} contributions.`);
+    if (saved.amount !== amount) throw new AppError(409, 'This contribution was already saved with another amount. Please check the goal.');
+    return respondWith(req, res, 201, existing); // the same submission again
+  }
+  return respondWith(req, res, 201, goal);
 };
 
 const removeContribution = async (req, res) => {

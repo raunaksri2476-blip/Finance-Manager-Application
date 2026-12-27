@@ -5,6 +5,7 @@ class AppError extends Error {
     this.status = status;
     this.fields = extra.fields;
     this.code = extra.code;
+    this.retryAfter = extra.retryAfter;
   }
 }
 

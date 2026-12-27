@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { api } from '../lib/api';
-import { checkPassword } from '../lib/password';
-import { enterSession } from '../lib/queries';
+import { api, ApiError } from '../lib/api';
+import { PASSWORD_HINT, checkPassword } from '../lib/password';
+import { ME_KEY, enterSession, queryClient } from '../lib/queries';
 import type { User } from '../lib/types';
 import { useForm } from '../lib/useForm';
 import { Button, FormError, PasswordField, TextField, toast } from '../ui';
@@ -11,14 +11,65 @@ import { AuthHeading, AuthLink } from './AuthLayout';
 const badEmail = (email: string) => !/^\S+@\S+\.\S+$/.test(email.trim()) && 'Enter a valid email address.';
 const Foot: React.FC<{ children: React.ReactNode }> = ({ children }) => <p className="mt-7 text-center text-[14px] text-mid">{children}</p>;
 
+/** The second step for people who turned on two-step login. */
+const CodeStep: React.FC<{ onRestart: (message?: string) => void }> = ({ onRestart }) => {
+  const [recovery, setRecovery] = useState(false);
+  const form = useForm({ code: '' });
+  const submit = form.submit(
+    (v) => ({ code: !v.code.trim() && 'Enter the code.' }),
+    async (v) => {
+      try {
+        enterSession((await api.post<{ user: User }>('/auth/login/code', { code: v.code })).user);
+      } catch (err) {
+        if (err instanceof ApiError && err.status === 401) onRestart(err.message);
+        else throw err;
+      }
+    }
+  );
+  const swap = () => {
+    setRecovery(!recovery);
+    form.setValues({ code: '' });
+  };
+  return (
+    <>
+      <AuthHeading title="Enter your code">
+        {recovery ? 'Type one of the recovery codes that you saved. Each works once.' : 'Open your authenticator app and type the 6 digits for VYNQRO.'}
+      </AuthHeading>
+      <form onSubmit={submit} noValidate className="space-y-4">
+        <TextField
+          key={String(recovery)} label={recovery ? 'Recovery code' : 'Code'} autoComplete="one-time-code" autoFocus
+          inputMode={recovery ? 'text' : 'numeric'} maxLength={recovery ? 24 : 7} value={form.values.code} onChange={form.set('code')} error={form.errors.code}
+        />
+        <FormError>{form.formError}</FormError>
+        <Button type="submit" variant="primary" busy={form.busy} className="w-full">Log in</Button>
+        <Button variant="ghost" onClick={swap} className="w-full">{recovery ? 'Use the authenticator app' : 'Use a recovery code'}</Button>
+      </form>
+      <Foot><button type="button" onClick={() => onRestart()} className="rounded font-medium text-iris-soft transition-colors hover:text-hi">Back to log in</button></Foot>
+    </>
+  );
+};
+
 export const LoginPage: React.FC = () => {
+  const [needsCode, setNeedsCode] = useState(false);
+  const [notice, setNotice] = useState('');
   const form = useForm({ email: '', password: '' });
   const { values, set, errors } = form;
   // The layout moves on by itself once the session holds a user.
   const submit = form.submit(
     (v) => ({ email: badEmail(v.email), password: !v.password && 'Enter your password.' }),
-    async (v) => enterSession((await api.post<{ user: User }>('/auth/login', { ...v, email: v.email.trim() })).user)
+    async (v) => {
+      setNotice('');
+      const { user } = await api.post<{ user?: User; needsCode?: boolean }>('/auth/login', { ...v, email: v.email.trim() });
+      if (user) enterSession(user);
+      else {
+        form.setValues((x) => ({ ...x, password: '' }));
+        setNeedsCode(true);
+      }
+    }
   );
+  if (needsCode) {
+    return <CodeStep onRestart={(message = '') => { setNotice(message); setNeedsCode(false); }} />;
+  }
   return (
     <>
       <AuthHeading title="Welcome back">Log in to see where your money stands.</AuthHeading>
@@ -26,7 +77,7 @@ export const LoginPage: React.FC = () => {
         <TextField label="Email" type="email" autoComplete="email" inputMode="email" value={values.email} onChange={set('email')} error={errors.email} />
         <PasswordField label="Password" autoComplete="current-password" value={values.password} onChange={set('password')} error={errors.password} />
         <div className="text-right text-[13px]"><AuthLink to="/forgot-password">Forgot your password?</AuthLink></div>
-        <FormError>{form.formError}</FormError>
+        <FormError>{form.formError || notice}</FormError>
         <Button type="submit" variant="primary" busy={form.busy} className="w-full">Log in</Button>
       </form>
       <Foot>New to VYNQRO? <AuthLink to="/signup">Create an account</AuthLink></Foot>
@@ -47,7 +98,7 @@ export const RegisterPage: React.FC = () => {
       <form onSubmit={submit} noValidate className="space-y-4">
         <TextField label="Name" autoComplete="name" maxLength={60} value={values.name} onChange={set('name')} error={errors.name} />
         <TextField label="Email" type="email" autoComplete="email" inputMode="email" value={values.email} onChange={set('email')} error={errors.email} />
-        <PasswordField label="Password" autoComplete="new-password" value={values.password} onChange={set('password')} error={errors.password} hint="At least 8 characters with a letter and a number." />
+        <PasswordField label="Password" autoComplete="new-password" value={values.password} onChange={set('password')} error={errors.password} hint={PASSWORD_HINT} />
         <FormError>{form.formError}</FormError>
         <Button type="submit" variant="primary" busy={form.busy} className="w-full">Create account</Button>
         <p className="text-center text-[12.5px] leading-relaxed text-low">By continuing you agree to the <AuthLink to="/terms">terms</AuthLink> and <AuthLink to="/privacy">privacy policy</AuthLink>.</p>
@@ -104,11 +155,35 @@ export const ResetPasswordPage: React.FC = () => {
     <>
       <AuthHeading title="Choose a new password">You will be signed out on every device.</AuthHeading>
       <form onSubmit={submit} noValidate className="space-y-4">
-        <PasswordField label="New password" autoComplete="new-password" value={values.password} onChange={set('password')} error={errors.password} hint="At least 8 characters with a letter and a number." />
+        <PasswordField label="New password" autoComplete="new-password" value={values.password} onChange={set('password')} error={errors.password} hint={PASSWORD_HINT} />
         <PasswordField label="Repeat new password" autoComplete="new-password" value={values.repeat} onChange={set('repeat')} error={errors.repeat} />
         <FormError>{form.formError}</FormError>
         <Button type="submit" variant="primary" busy={form.busy} className="w-full">Save new password</Button>
       </form>
+    </>
+  );
+};
+
+/** Opened from the confirmation email, signed in or not. */
+export const VerifyEmailPage: React.FC = () => {
+  const token = useSearchParams()[0].get('token') || '';
+  const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
+  const sent = useRef(false);
+  useEffect(() => {
+    if (sent.current) return; // the link works only once
+    sent.current = true;
+    api.post('/auth/verify-email', { token }).then(
+      () => {
+        void queryClient.invalidateQueries({ queryKey: ME_KEY });
+        setResult({ ok: true, text: 'Thank you. Your email address is confirmed.' });
+      },
+      (err: Error) => setResult({ ok: false, text: err.message })
+    );
+  }, [token]);
+  return (
+    <>
+      <AuthHeading title={!result ? 'One moment' : result.ok ? 'Email confirmed' : 'This link does not work'}>{result?.text || 'Confirming your email address.'}</AuthHeading>
+      <Foot><AuthLink to="/dashboard">Continue to VYNQRO</AuthLink></Foot>
     </>
   );
 };

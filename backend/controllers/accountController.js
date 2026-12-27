@@ -3,6 +3,7 @@ const Transaction = require('../models/Transaction');
 const { withTransaction } = require('../config/db');
 const { AppError } = require('../utils/http');
 const { round2 } = require('../utils/money');
+const { requireRoom } = require('../utils/quota');
 const serialize = require('../utils/serialize');
 
 const toFields = ({ name, type, balance, institution, lastFour, description }) =>
@@ -28,16 +29,24 @@ const getAccounts = async (req, res) => {
 };
 
 const createAccount = async (req, res) => {
+  await requireRoom(Account, req.user._id);
   const account = await Account.create({ ...toFields(req.data), userID: req.user._id });
   res.status(201).json({ account: serialize.account(account) });
 };
 
 const updateAccount = async (req, res) => {
+  const { previousBalance, ...changes } = req.data;
+  const own = { _id: req.params.id, userID: req.user._id };
+  const checksBalance = changes.balance !== undefined && previousBalance !== undefined;
   const account = await Account.findOneAndUpdate(
-    { _id: req.params.id, userID: req.user._id },
-    { $set: toFields(req.data) },
+    { ...own, ...(checksBalance && { balance: round2(previousBalance) }) },
+    { $set: toFields(changes) },
     { returnDocument: 'after', runValidators: true }
   );
+  if (!account && checksBalance && (await Account.exists(own))) {
+    const message = 'The balance changed in the meantime. Close this form, check the new balance and try again.';
+    throw new AppError(409, message, { fields: { balance: message } });
+  }
   if (!account) throw new AppError(404, 'This account no longer exists.');
   res.json({ account: serialize.account(account) });
 };

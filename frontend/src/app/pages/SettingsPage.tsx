@@ -7,24 +7,25 @@ import { confirm, openForm } from '../lib/overlays';
 import { ME_KEY, enterSession, queryClient, useCategories, useDeleteCategory, useUser } from '../lib/queries';
 import type { Category, FlowType, User } from '../lib/types';
 import { useForm } from '../lib/useForm';
-import { checkPassword } from '../lib/password';
+import { PASSWORD_HINT, checkPassword } from '../lib/password';
 import { Button, Card, Dialog, ErrorState, Field, FormError, IconButton, PageHeader, PasswordField, Segmented, Select, SkeletonRows, TextField, toast } from '../ui';
 import { CategoryIcon } from '../ui/CategoryIcon';
+import { EmailSection, TwoStepSection } from '../parts/LoginSecurity';
 
 const ProfileSection: React.FC = () => {
   const user = useUser();
-  const form = useForm({ name: user.name, email: user.email, phone: user.phone, currency: user.currency, dateFormat: user.dateFormat });
+  const form = useForm({ name: user.name, phone: user.phone, currency: user.currency, dateFormat: user.dateFormat });
   const { values, set, errors } = form;
   const changed = (Object.keys(values) as (keyof typeof values)[]).some((k) => values[k] !== user[k]);
   const submit = form.submit(
-    (v) => ({ name: !v.name.trim() && 'Enter your name.', email: !/^\S+@\S+\.\S+$/.test(v.email.trim()) && 'Enter a valid email address.' }),
+    (v) => ({ name: !v.name.trim() && 'Enter your name.' }),
     async (v) => {
-      const { user: saved } = await api.put<{ user: User }>('/auth/profile', { ...v, name: v.name.trim(), email: v.email.trim() });
+      const { user: saved } = await api.put<{ user: User }>('/auth/profile', { ...v, name: v.name.trim() });
       const currencyChanged = saved.currency !== user.currency;
       queryClient.setQueryData(ME_KEY, saved);
       // Insights are written by the server in the chosen currency.
       if (currencyChanged) void queryClient.invalidateQueries({ queryKey: ['reports'] });
-      form.setValues({ name: saved.name, email: saved.email, phone: saved.phone, currency: saved.currency, dateFormat: saved.dateFormat });
+      form.setValues({ name: saved.name, phone: saved.phone, currency: saved.currency, dateFormat: saved.dateFormat });
       toast.success('Profile saved');
     }
   );
@@ -35,7 +36,6 @@ const ProfileSection: React.FC = () => {
           <TextField label="Name" autoComplete="name" maxLength={60} value={values.name} onChange={set('name')} error={errors.name} />
           <TextField label="Phone" optional type="tel" autoComplete="tel" maxLength={20} value={values.phone} onChange={set('phone')} error={errors.phone} />
         </div>
-        <TextField label="Email" type="email" autoComplete="email" value={values.email} onChange={set('email')} error={errors.email} hint="You sign in with this address." />
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Currency" hint="Amounts keep their number. They are not converted.">
             {(ids) => <Select {...ids} value={values.currency} onChange={set('currency')} options={CURRENCIES.map((c) => ({ value: c.code, label: c.name, hint: c.code }))} />}
@@ -103,7 +103,7 @@ const PasswordSection: React.FC = () => {
     <Card order={2} title="Change password">
       <form onSubmit={submit} noValidate className="max-w-[420px] space-y-4">
         <PasswordField label="Current password" autoComplete="current-password" value={values.currentPassword} onChange={set('currentPassword')} error={errors.currentPassword} />
-        <PasswordField label="New password" autoComplete="new-password" value={values.newPassword} onChange={set('newPassword')} error={errors.newPassword} hint="At least 8 characters with a letter and a number." />
+        <PasswordField label="New password" autoComplete="new-password" value={values.newPassword} onChange={set('newPassword')} error={errors.newPassword} hint={PASSWORD_HINT} />
         <PasswordField label="Repeat new password" autoComplete="new-password" value={values.repeat} onChange={set('repeat')} error={errors.repeat} />
         <FormError>{form.formError}</FormError>
         <Button type="submit" variant="primary" busy={form.busy}>Change password</Button>
@@ -188,7 +188,7 @@ const SettingsPage: React.FC = () => {
       <div className="space-y-4 md:space-y-5">
         {tab === 'profile' && <ProfileSection />}
         {tab === 'categories' && <CategoriesSection />}
-        {tab === 'security' && <><PasswordSection /><SessionSection /></>}
+        {tab === 'security' && <><TwoStepSection /><EmailSection /><PasswordSection /><SessionSection /></>}
       </div>
     </div>
   );

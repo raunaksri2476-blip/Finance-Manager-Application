@@ -9,7 +9,7 @@ const CONTROLS = [
   {
     icon: ShieldCheck,
     title: 'User-scoped data isolation',
-    body: 'Row-level security policies isolate accounts, transactions, budgets and goals to your authenticated user ID.'
+    body: 'Every request is checked on the server, so accounts, transactions, budgets and goals open only for the user they belong to.'
   },
   {
     icon: Lock,
@@ -18,8 +18,8 @@ const CONTROLS = [
   },
   {
     icon: Layers,
-    title: 'Per-tab session isolation',
-    body: 'Each browser tab manages its own session, so signing out in one never ends unrelated sessions.'
+    title: 'Two-step login and session control',
+    body: 'Add a code from your authenticator app at login, and sign out every other device with one click.'
   },
   {
     icon: KeyRound,
@@ -79,7 +79,7 @@ const ShieldVisual: React.FC = () => {
         transition={{ duration: reduced ? 0 : 0.8, delay: reduced ? 0 : 0.85, ease: EASE_OUT }}
         className="absolute right-0 sm:-right-4 bottom-[20%] vq-light-card rounded-xl px-3 py-2 text-[11.5px] text-[#3A3F4B] flex items-center gap-2"
       >
-        <Lock className="w-3.5 h-3.5 text-[#7366E3]" /> RLS policy · user_id
+        <Lock className="w-3.5 h-3.5 text-[#7366E3]" /> Owner checked · user_id
       </motion.div>
     </div>
   );

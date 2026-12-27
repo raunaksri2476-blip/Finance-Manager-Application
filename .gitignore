@@ -12,11 +12,16 @@ android/app/build/
 android/build/
 
 # Environment variables and secrets
+# Every .env file is private; only the empty examples are shared
 .env
-.env.local
-.env.*.local
-finance-manager/backend/.env
-finance-manager/frontend/.env
+.env.*
+!.env.example
+.vercel/
+*.pem
+*.key
+*.p12
+*.jks
+*.keystore
 
 # Python / Test caches
 __pycache__/

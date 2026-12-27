@@ -1,5 +1,5 @@
-const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
+const { waitUntil } = require('@vercel/functions');
 const User = require('../models/User');
 const Account = require('../models/Account');
 const Budget = require('../models/Budget');
@@ -8,98 +8,143 @@ const Goal = require('../models/Goal');
 const Notification = require('../models/Notification');
 const Transaction = require('../models/Transaction');
 const DEFAULT_CATEGORIES = require('../services/defaultCategories');
-const { isEmailConfigured, sendPasswordReset } = require('../services/emailService');
+const { isEmailConfigured, sendPasswordReset, sendVerification } = require('../services/emailService');
+const { notifySecurity } = require('../services/notificationService');
+const { clearLogin, count, countLogin } = require('../services/throttle');
 const { withTransaction } = require('../config/db');
-const { isProduction } = require('../config/env');
+const { isProduction, getAppUrl } = require('../config/env');
 const { AppError } = require('../utils/http');
-const { startSession, endSession } = require('../utils/session');
+const { randomToken, sha256 } = require('../utils/crypto');
+const refuseGuessable = require('../utils/passwordPolicy');
+const { requirePassword } = require('../services/requirePassword');
+const { startSession, endSession, endAllSessions } = require('../utils/session');
 const serialize = require('../utils/serialize');
 
-const MAX_FAILED_LOGINS = 10;
-const LOCK_MS = 15 * 60 * 1000;
 const RESET_MS = 30 * 60 * 1000;
+const VERIFY_MS = 24 * 60 * 60 * 1000;
 
 // Compared against when the email is unknown, so both cases take equally long.
-const DUMMY_HASH = bcrypt.hashSync(crypto.randomBytes(16).toString('hex'), 12);
+const DUMMY_HASH = bcrypt.hashSync(randomToken(), 12);
 
-const hashToken = (token) => crypto.createHash('sha256').update(token).digest('hex');
+/** Finishes work after the answer was sent, so its duration tells the caller nothing. */
+const inBackground = (label, work) =>
+  waitUntil(work().catch((err) => console.error(`${label} failed:`, err.message)));
+
+const emailTaken = () =>
+  new AppError(409, 'An account with this email already exists.', { fields: { email: 'This email is already registered.' } });
+
+const sendVerificationLink = (user, base) =>
+  inBackground('Verification email', async () => {
+    const token = randomToken();
+    await User.updateOne({ _id: user._id }, { emailTokenHash: sha256(token), emailTokenExpires: new Date(Date.now() + VERIFY_MS) });
+    await sendVerification(user.email, `${base}/#/verify-email?token=${token}`);
+  });
 
 const registerUser = async (req, res) => {
   const { name, email, password, phone } = req.data;
-  if (await User.exists({ email })) {
-    throw new AppError(409, 'An account with this email already exists.', { fields: { email: 'This email is already registered.' } });
-  }
+  refuseGuessable(password, email);
+  if (await User.exists({ email })) throw emailTaken();
 
   const user = await withTransaction(async (session) => {
     const [created] = await User.create([{ name, email, password, phone }], { session });
     await Category.insertMany(DEFAULT_CATEGORIES.map((c) => ({ ...c, userID: created._id })), { session });
     return created;
+  }).catch((err) => {
+    throw err.code === 11000 ? emailTaken() : err;
   });
 
-  startSession(res, user);
+  if (isEmailConfigured()) sendVerificationLink(user, getAppUrl(req));
+  await startSession(req, res, user);
   res.status(201).json({ user: serialize.user(user) });
 };
 
 const loginUser = async (req, res) => {
   const { email, password } = req.data;
-  const user = await User.findOne({ email }).select('+password +failedLogins +lockedUntil');
-
-  if (user?.lockedUntil && user.lockedUntil > new Date()) {
-    throw new AppError(429, 'Too many failed attempts. Please wait 15 minutes and try again.');
-  }
-
+  const clear = await countLogin(req, email);
+  const user = await User.findOne({ email }).select('+password');
   const matches = await bcrypt.compare(password, user?.password || DUMMY_HASH);
-  if (!user || !matches) {
-    if (user) {
-      const updated = await User.findByIdAndUpdate(user._id, { $inc: { failedLogins: 1 } }, { returnDocument: 'after' }).select('+failedLogins');
-      if (updated && updated.failedLogins >= MAX_FAILED_LOGINS) {
-        await User.updateOne({ _id: user._id }, { failedLogins: 0, lockedUntil: new Date(Date.now() + LOCK_MS) });
-      }
-    }
-    throw new AppError(401, 'That email and password do not match.');
-  }
+  if (!user || !matches) throw new AppError(401, 'That email and password do not match.');
+  await clear();
 
-  if (user.failedLogins || user.lockedUntil) {
-    await User.updateOne({ _id: user._id }, { failedLogins: 0, lockedUntil: null });
+  if (user.mfaEnabled) {
+    await startSession(req, res, user, 'mfa');
+    res.json({ needsCode: true });
+    return;
   }
-  startSession(res, user);
+  await startSession(req, res, user);
   res.json({ user: serialize.user(user) });
 };
 
-const logoutUser = (req, res) => {
-  endSession(res);
+const logoutUser = async (req, res) => {
+  await endSession(req, res);
   res.json({ ok: true });
 };
 
 /** Signs out every device, then keeps this one signed in. */
 const logoutOtherDevices = async (req, res) => {
   const user = await User.findByIdAndUpdate(req.user._id, { $inc: { tokenVersion: 1 } }, { returnDocument: 'after' });
-  startSession(res, user);
+  await endAllSessions(user._id);
+  await startSession(req, res, user);
   res.json({ ok: true });
 };
 
 const getUserProfile = (req, res) => res.json({ user: serialize.user(req.user) });
 
 const updateUserProfile = async (req, res) => {
-  Object.assign(req.user, req.data);
+  const { name, phone, currency, dateFormat } = req.data;
+  req.user.set(Object.fromEntries(Object.entries({ name, phone, currency, dateFormat }).filter(([, v]) => v !== undefined)));
   await req.user.save();
   res.json({ user: serialize.user(req.user) });
 };
 
-const requirePassword = async (userId, password, field) => {
-  const user = await User.findById(userId).select('+password');
-  if (!(await user.matchPassword(password))) {
-    throw new AppError(400, 'That password is not correct.', { fields: { [field]: 'That password is not correct.' } });
-  }
-  return user;
-};
-
 const changePassword = async (req, res) => {
-  const user = await requirePassword(req.user._id, req.data.currentPassword, 'currentPassword');
-  user.password = req.data.newPassword;
+  const { currentPassword, newPassword } = req.data;
+  const user = await requirePassword(req.user._id, currentPassword, 'currentPassword');
+  refuseGuessable(newPassword, user.email, 'newPassword');
+  user.password = newPassword;
   user.tokenVersion += 1; // other devices have to sign in again
   await user.save();
-  startSession(res, user);
+  await endAllSessions(user._id);
+  await startSession(req, res, user);
+  await notifySecurity(user, 'Your password was changed', 'Other devices were signed out.');
+  res.json({ ok: true });
+};
+
+const changeEmail = async (req, res) => {
+  const { email, password } = req.data;
+  const user = await requirePassword(req.user._id, password);
+  const previous = user.email;
+  if (email === previous) throw new AppError(400, 'This is already your email.', { fields: { email: 'This is already your email.' } });
+  if (await User.exists({ email })) throw emailTaken();
+  user.email = email;
+  user.emailVerified = false;
+  user.emailTokenHash = null;
+  user.resetTokenHash = null; // a link sent to the old address must not work any more
+  user.tokenVersion += 1;
+  await user.save().catch((err) => {
+    throw err.code === 11000 ? emailTaken() : err;
+  });
+  if (isEmailConfigured()) sendVerificationLink(user, getAppUrl(req));
+  await endAllSessions(user._id);
+  await startSession(req, res, user);
+  await notifySecurity(user, 'Your email was changed', 'You now log in with your new address. Other devices were signed out.', previous);
+  res.json({ user: serialize.user(user) });
+};
+
+const resendVerification = async (req, res) => {
+  if (!isEmailConfigured() && isProduction) {
+    throw new AppError(503, 'Confirmation emails are not available yet.', { code: 'EMAIL_NOT_CONFIGURED' });
+  }
+  if (!req.user.emailVerified) sendVerificationLink(req.user, getAppUrl(req));
+  res.json({ ok: true });
+};
+
+const verifyEmail = async (req, res) => {
+  const user = await User.findOneAndUpdate(
+    { emailTokenHash: sha256(req.data.token), emailTokenExpires: { $gt: new Date() } },
+    { emailVerified: true, emailTokenHash: null, emailTokenExpires: null }
+  );
+  if (!user) throw new AppError(400, 'This link has expired or was already used. You can request a new one in Settings.');
   res.json({ ok: true });
 };
 
@@ -107,56 +152,57 @@ const forgotPassword = async (req, res) => {
   if (isProduction && !isEmailConfigured()) {
     throw new AppError(503, 'Password reset emails are not available yet. Please contact support.', { code: 'EMAIL_NOT_CONFIGURED' });
   }
-
-  const user = await User.findOne({ email: req.data.email });
-  if (user) {
-    const token = crypto.randomBytes(32).toString('hex');
-    await User.updateOne({ _id: user._id }, { resetTokenHash: hashToken(token), resetTokenExpires: new Date(Date.now() + RESET_MS) });
-    // The link never uses the request's Host header in production: that could be forged.
-    const base = process.env.APP_URL
-      || (process.env.VERCEL_PROJECT_PRODUCTION_URL && `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`)
-      || (!isProduction && req.headers.origin)
-      || '';
-    try {
-      await sendPasswordReset(user.email, `${base.replace(/\/$/, '')}/#/reset-password?token=${token}`);
-    } catch (err) {
-      console.error('Password reset email failed:', err.message);
-    }
-  }
-  // The same answer either way, so nobody can test which emails are registered.
+  const { email } = req.data;
+  const base = getAppUrl(req);
+  inBackground('Password reset email', async () => {
+    const user = await User.findOne({ email });
+    if (!user) return;
+    await count(`reset-email:${email}`, 3, 60, 'Too many reset emails for one address'); // no flooding of a mailbox
+    const token = randomToken();
+    await User.updateOne({ _id: user._id }, { resetTokenHash: sha256(token), resetTokenExpires: new Date(Date.now() + RESET_MS) });
+    await sendPasswordReset(user.email, `${base}/#/reset-password?token=${token}`);
+  });
+  // The same answer after the same time, so nobody can test which emails are registered.
   res.json({ message: 'If that email has an account, a reset link is on its way. It works for 30 minutes.' });
 };
 
 const resetPassword = async (req, res) => {
-  const user = await User.findOneAndUpdate(
-    { resetTokenHash: hashToken(req.data.token), resetTokenExpires: { $gt: new Date() } },
-    { resetTokenHash: null, resetTokenExpires: null },
-    { returnDocument: 'after' }
-  );
-  if (!user) throw new AppError(400, 'This reset link has expired or was already used. Please request a new one.');
+  const { token, password } = req.data;
+  const valid = { resetTokenHash: sha256(token), resetTokenExpires: { $gt: new Date() } };
+  const expired = () => new AppError(400, 'This reset link has expired or was already used. Please request a new one.');
 
-  user.password = req.data.password;
+  // A refused password must not use up the link.
+  const candidate = await User.findOne(valid);
+  if (!candidate) throw expired();
+  refuseGuessable(password, candidate.email);
+
+  const user = await User.findOneAndUpdate(valid, { resetTokenHash: null, resetTokenExpires: null }, { returnDocument: 'after' });
+  if (!user) throw expired();
+  user.password = password;
   user.tokenVersion += 1;
-  user.failedLogins = 0;
-  user.lockedUntil = null;
+  user.emailVerified = true; // the link arrived at this address
   await user.save();
+  await endAllSessions(user._id);
+  await clearLogin(req, user.email);
+  await notifySecurity(user, 'Your password was reset', 'It was changed with a link sent to your email. Every device was signed out.');
   res.json({ ok: true });
 };
 
 const deleteUser = async (req, res) => {
-  await requirePassword(req.user._id, req.data.password, 'password');
+  await requirePassword(req.user._id, req.data.password);
   await withTransaction(async (session) => {
     const userID = req.user._id;
     for (const Model of [Transaction, Budget, Goal, Notification, Account, Category]) {
       await Model.deleteMany({ userID }, { session });
     }
+    await endAllSessions(userID, session);
     await User.deleteOne({ _id: userID }, { session });
   });
-  endSession(res);
+  await endSession(req, res);
   res.json({ ok: true });
 };
 
 module.exports = {
-  registerUser, loginUser, logoutUser, logoutOtherDevices, getUserProfile, updateUserProfile,
-  changePassword, forgotPassword, resetPassword, deleteUser,
+  registerUser, loginUser, logoutUser, logoutOtherDevices, getUserProfile, updateUserProfile, changePassword, changeEmail,
+  resendVerification, verifyEmail, forgotPassword, resetPassword, deleteUser,
 };

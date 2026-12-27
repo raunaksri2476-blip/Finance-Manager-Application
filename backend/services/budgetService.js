@@ -7,7 +7,7 @@ const periodRange = (period, today) => (period === 'yearly' ? yearRange(today) :
 
 /** Every budget of the user with spending in its current period, in two queries. */
 const getBudgetsWithSpending = async (userID, today, extraFilter = {}) => {
-  const budgets = await Budget.find({ userID, ...extraFilter }).populate('categoryID').sort({ createdAt: 1 }).lean();
+  const budgets = await Budget.find({ userID, ...extraFilter }).populate({ path: 'categoryID', match: { userID } }).sort({ createdAt: 1 }).lean();
   const valid = budgets.filter((b) => b.categoryID);
   if (!valid.length) return [];
 

@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { newSubmission } from '../lib/api';
 import { addDays, currencySymbol, localToday, parseAmount } from '../lib/format';
 import { useMoney } from '../lib/money';
 import { useContribute, useSaveGoal, useUser } from '../lib/queries';
@@ -56,6 +57,7 @@ export const ContributionForm: React.FC<{ goal: Pick<Goal, 'id' | 'name' | 'rema
   const user = useUser();
   const money = useMoney();
   const contribute = useContribute();
+  const [submission] = useState(newSubmission);
   const form = useForm({ amount: '', date: localToday(), note: '' });
   const { values, set, errors } = form;
 
@@ -65,7 +67,7 @@ export const ContributionForm: React.FC<{ goal: Pick<Goal, 'id' | 'name' | 'rema
       date: (!v.date || v.date > localToday()) && 'Choose today or an earlier date.'
     }),
     async (v) => {
-      const { goal: updated } = await contribute.mutateAsync({ ...v, id: goal.id, amount: parseAmount(v.amount) as number });
+      const { goal: updated } = await contribute.mutateAsync({ ...v, id: goal.id, submission, amount: parseAmount(v.amount) as number });
       toast.success(updated.isComplete ? `${goal.name} is complete` : `${money.full(parseAmount(v.amount) as number)} added to ${goal.name}`);
       onDone();
     }

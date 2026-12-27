@@ -6,53 +6,63 @@ const isProduction = process.env.NODE_ENV === 'production' || isServerless;
 
 const DATA_DIR = path.join(__dirname, '..', 'data');
 
-let sessionSecret = null;
+const configError = (message) => Object.assign(new Error(message), { code: 'CONFIG_MISSING' });
+
+let dataKeys = null;
+
+const derive = (value) => Buffer.from(crypto.hkdfSync('sha256', value, '', 'vynqro-data', 32));
 
 /**
- * Finds the key that signs sessions, once per process, after the database is
- * connected. JWT_SECRET wins when it is set. Otherwise a random key is created on
- * first use and kept in the database, so every server instance shares it, sessions
- * survive releases, and nobody has to handle the value.
+ * Loads the keys that protect stored values, once per process. A random key is
+ * created on first use and kept in the database, so every server instance shares
+ * it. DATA_ENCRYPTION_KEY adds one that lives outside the database, and new values
+ * then use that one.
  */
-const loadSessionSecret = async (db) => {
-  if (sessionSecret) return;
-  const fromEnv = process.env.JWT_SECRET;
-  if (fromEnv) {
-    if (fromEnv.length < 32) {
-      const err = new Error('JWT_SECRET is shorter than 32 characters');
-      err.code = 'CONFIG_MISSING';
-      throw err;
-    }
-    sessionSecret = fromEnv;
-    return;
-  }
+const loadDataKeys = async (db) => {
+  if (dataKeys) return;
+  const fromEnv = process.env.DATA_ENCRYPTION_KEY;
+  if (fromEnv && fromEnv.length < 32) throw configError('DATA_ENCRYPTION_KEY is shorter than 32 characters');
 
   const secrets = db.collection('server_secrets');
   try {
     // Only the first of several simultaneous starts creates the key.
     await secrets.updateOne(
-      { _id: 'session' },
+      { _id: 'data' },
       { $setOnInsert: { value: crypto.randomBytes(48).toString('hex'), createdAt: new Date() } },
       { upsert: true, writeConcern: { w: 'majority' } }
     );
   } catch (err) {
     if (err.code !== 11000) throw err;
   }
-  sessionSecret = (await secrets.findOne({ _id: 'session' })).value;
+  dataKeys = {
+    database: derive((await secrets.findOne({ _id: 'data' })).value),
+    environment: fromEnv ? derive(fromEnv) : null,
+  };
 };
 
-const getSessionSecret = () => {
-  if (!sessionSecret) throw new Error('The session key is not loaded yet');
-  return sessionSecret;
+const getDataKeys = () => {
+  if (!dataKeys) throw new Error('The data keys are not loaded yet');
+  return dataKeys;
 };
 
 const getMongoUri = () => process.env.MONGODB_URI || process.env.MONGO_URI || '';
 
-/** Extra browser origins allowed to call the API, comma separated. */
+/** Extra browser origins allowed to call the API, comma separated. Anything but a plain https origin is ignored. */
 const getAllowedOrigins = () =>
   (process.env.CORS_ORIGINS || '')
     .split(',')
     .map((o) => o.trim())
-    .filter(Boolean);
+    .filter((o) => URL.canParse(o) && new URL(o).origin === o && (!isProduction || o.startsWith('https://')));
 
-module.exports = { isProduction, DATA_DIR, loadSessionSecret, getSessionSecret, getMongoUri, getAllowedOrigins };
+/** The public address for links in emails. Never taken from a request in production: that could be forged. */
+const getAppUrl = (req) =>
+  (
+    process.env.APP_URL
+    || (process.env.VERCEL_PROJECT_PRODUCTION_URL && `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`)
+    || (!isProduction && req.headers.origin)
+    || ''
+  ).replace(/\/$/, '');
+
+module.exports = {
+  isServerless, isProduction, DATA_DIR, configError, loadDataKeys, getDataKeys, getMongoUri, getAllowedOrigins, getAppUrl,
+};

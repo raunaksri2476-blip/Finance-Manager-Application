@@ -18,7 +18,11 @@ const startDevDatabase = async () => {
   const server = await MongoMemoryReplSet.create({
     replSet: { count: 1, name: 'vynqro-dev', storageEngine: 'wiredTiger' },
     instanceOpts: [{ port: PORT, dbPath, storageEngine: 'wiredTiger' }],
-    binary: { downloadDir: process.env.MONGOMS_DOWNLOAD_DIR || path.join(DATA_DIR, 'mongodb-binaries') },
+    // Pinned: a newer server may refuse to open the files of an existing local database.
+    binary: {
+      version: '7.0.24',
+      downloadDir: process.env.MONGOMS_DOWNLOAD_DIR || path.join(DATA_DIR, 'mongodb-binaries'),
+    },
   });
 
   const stop = async () => {

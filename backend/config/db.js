@@ -1,8 +1,9 @@
 const { attachDatabasePool } = require('@vercel/functions');
 const mongoose = require('mongoose');
-const { isProduction, getMongoUri, loadSessionSecret } = require('./env');
+const { isProduction, configError, getMongoUri, loadDataKeys } = require('./env');
 
 mongoose.set('strictQuery', true);
+mongoose.set('maxTimeMS', 10000); // no single query may hold the database longer
 
 let connecting = null;
 let canUseTransactions = false;
@@ -12,17 +13,15 @@ const hasDatabaseName = (uri) => /^mongodb(\+srv)?:\/\/[^/]+\/[^?]+/.test(uri);
 const connect = async () => {
   let uri = getMongoUri();
   if (!uri) {
-    if (isProduction) {
-      const err = new Error('MONGODB_URI is not set');
-      err.code = 'CONFIG_MISSING';
-      throw err;
-    }
+    if (isProduction) throw configError('MONGODB_URI is not set');
     uri = await require('./devDatabase').startDevDatabase();
   }
 
+  // A preview never opens the real database, whatever its connection string says.
+  // A connection string without a database name would otherwise use one called "test".
+  const isPreview = process.env.VERCEL_ENV === 'preview';
   await mongoose.connect(uri, {
-    // A connection string without a database name would otherwise use one called "test".
-    ...(!hasDatabaseName(uri) && { dbName: process.env.VERCEL_ENV === 'preview' ? 'vynqro_preview' : 'vynqro' }),
+    ...((isPreview || !hasDatabaseName(uri)) && { dbName: isPreview ? 'vynqro_preview' : 'vynqro' }),
     serverSelectionTimeoutMS: 8000,
     maxPoolSize: 10,
     maxIdleTimeMS: 60000,
@@ -34,9 +33,13 @@ const connect = async () => {
   const hello = await mongoose.connection.db.admin().command({ hello: 1 });
   canUseTransactions = Boolean(hello.setName) || hello.msg === 'isdbgrid';
   if (!canUseTransactions) {
+    // Without transactions a crash could leave a balance that does not match its records.
+    if (isProduction) throw configError('MongoDB must be a replica set in production');
     console.warn('MongoDB is a standalone server: balance updates run without transactions.');
   }
-  await loadSessionSecret(mongoose.connection.db);
+  await loadDataKeys(mongoose.connection.db);
+  // The unique indexes are part of the protection against duplicates, so a failure must be visible.
+  Promise.all(Object.values(mongoose.models).map((m) => m.init())).catch((err) => console.error('Index creation failed:', err.message));
   return mongoose.connection;
 };
 

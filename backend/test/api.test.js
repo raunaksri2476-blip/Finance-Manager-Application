@@ -1,7 +1,7 @@
 const { test, before, after, describe } = require('node:test');
 const assert = require('node:assert/strict');
 const mongoose = require('mongoose');
-const { start, stop, client, newUser, day } = require('./helpers');
+const { start, stop, client, newUser, day, until } = require('./helpers');
 
 before(start);
 after(stop);
@@ -18,19 +18,7 @@ describe('authentication', () => {
     assert.equal(right.status, 200);
     assert.equal(right.data.user.password, undefined);
     assert.match(right.headers.get('set-cookie'), /HttpOnly/);
-    assert.match(right.headers.get('set-cookie'), /SameSite=Lax/);
-  });
-
-  test('without JWT_SECRET one random key is created and shared through the database', async () => {
-    assert.equal(process.env.JWT_SECRET, undefined);
-    const keys = await mongoose.connection.collection('server_secrets').find().toArray();
-    assert.equal(keys.length, 1);
-    assert.match(keys[0].value, /^[a-f\d]{96}$/);
-    const c = await newUser();
-    const forged = require('jsonwebtoken').sign({ sub: (await c.get('/auth/me')).data.user.id, v: 0 }, 'test-secret');
-    const stranger = client();
-    stranger.cookie = `vynqro_session=${forged}`;
-    assert.equal((await stranger.get('/auth/me')).status, 401);
+    assert.match(right.headers.get('set-cookie'), /SameSite=Strict/);
   });
 
   test('an unknown email and a wrong password get the same answer', async () => {
@@ -55,8 +43,13 @@ describe('authentication', () => {
 
   test('locks an account after ten failed attempts', async () => {
     const c = await newUser();
-    for (let i = 0; i < 10; i += 1) await client().post('/auth/login', { email: c.email, password: 'wrong' });
-    assert.equal((await client().post('/auth/login', { email: c.email, password: c.password })).status, 429);
+    const attacker = client();
+    for (let i = 0; i < 10; i += 1) await attacker.post('/auth/login', { email: c.email, password: 'wrong' });
+    const blocked = await attacker.post('/auth/login', { email: c.email, password: c.password });
+    assert.equal(blocked.status, 429);
+    assert.ok(Number(blocked.headers.get('retry-after')) > 800);
+    // The owner, at another address, is not locked out by it.
+    assert.equal((await client().post('/auth/login', { email: c.email, password: c.password })).status, 200);
   });
 
   test('changing the password signs out other devices', async () => {
@@ -76,7 +69,7 @@ describe('authentication', () => {
     const known = await client().post('/auth/forgot-password', { email: c.email });
     const unknown = await client().post('/auth/forgot-password', { email: 'nobody@example.com' });
     assert.deepEqual(known.data, unknown.data);
-    const token = lines.join('\n').match(/token=([a-f\d]{64})/)[1];
+    const [, token] = await until(() => lines.join('\n').match(/token=([a-f\d]{64})/));
     assert.equal((await client().post('/auth/reset-password', { token, password: 'brand-new-3' })).status, 200);
     assert.equal((await client().post('/auth/reset-password', { token, password: 'brand-new-4' })).status, 400);
     assert.equal((await c.get('/auth/me')).status, 401);

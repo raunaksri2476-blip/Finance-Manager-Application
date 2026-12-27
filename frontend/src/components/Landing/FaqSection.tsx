@@ -15,7 +15,7 @@ const FAQ_ITEMS = [
   },
   {
     q: 'Is my financial information private?',
-    a: 'Yes. Your financial data is scoped to your authenticated account using row-level security policies in the database, and private routes are never exposed publicly. See our Privacy Policy for details.'
+    a: 'Yes. Your financial data belongs to your account only, the server checks the owner on every request, and private routes are never exposed publicly. You can also turn on two-step login. See our Privacy Policy for details.'
   },
   {
     q: 'Can I track multiple accounts?',

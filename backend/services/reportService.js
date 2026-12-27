@@ -6,15 +6,11 @@ const { getBudgetsWithSpending } = require('./budgetService');
 const { buildInsights } = require('./insightService');
 const { round2, percent, change } = require('../utils/money');
 const { addDays, toDay, monthStart, monthKey, monthRange, yearRange, daysBetween, comparableRange } = require('../utils/dates');
+const transactionRefs = require('../utils/refs');
 const serialize = require('../utils/serialize');
 
 const TREND_DAYS = 365;
 const CASH_FLOW_MONTHS = 12;
-
-const TX_REFS = [
-  { path: 'accountID', select: 'accountName' },
-  { path: 'categoryID', select: 'categoryName categoryType icon color isEssential isFallback' },
-];
 
 const inRange = ({ start, end }) => ({ $and: [{ $gte: ['$transactionDate', start] }, { $lt: ['$transactionDate', end] }] });
 const sumIf = (condition) => ({ $sum: { $cond: [condition, '$amount', 0] } });
@@ -114,7 +110,7 @@ const getDashboard = async (user, today) => {
       },
       { $sort: { _id: 1 } },
     ]),
-    Transaction.find({ userID }).sort({ transactionDate: -1, _id: -1 }).limit(6).populate(TX_REFS).lean(),
+    Transaction.find({ userID }).sort({ transactionDate: -1, _id: -1 }).limit(6).populate(transactionRefs(userID)).lean(),
     getBudgetsWithSpending(userID, today),
     Goal.find({ userID }).sort({ deadline: 1 }).lean(),
   ]);
@@ -158,7 +154,7 @@ const getPeriodReport = async (user, today, period, anchor) => {
     comparePeriods(userID, current, previous),
     flowSeries(userID, current, period === 'year' ? 'month' : 'day'),
     Transaction.find({ userID, transactionType: 'Expense', transactionDate: { $gte: current.start, $lt: current.end } })
-      .sort({ amount: -1, _id: -1 }).limit(5).populate(TX_REFS).lean(),
+      .sort({ amount: -1, _id: -1 }).limit(5).populate(transactionRefs(userID)).lean(),
     Transaction.findOne({ userID }).sort({ transactionDate: 1 }).select('transactionDate').lean(),
   ]);
 

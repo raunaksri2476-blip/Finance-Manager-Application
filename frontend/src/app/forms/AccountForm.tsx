@@ -28,9 +28,12 @@ export const AccountForm: React.FC<{ account?: Account; onDone: () => void }> = 
       balance: v.balance.trim() !== '' && parseAmount(v.balance) === null && 'Enter a number with at most two decimals.',
       lastFour: v.lastFour !== '' && !/^\d{4}$/.test(v.lastFour) && 'Enter exactly four digits.'
     }),
-    async ({ negative, ...v }) => {
-      const amount = parseAmount(v.balance) || 0;
-      await save.mutateAsync({ ...v, id: account?.id, name: v.name.trim(), balance: negative && amount ? -amount : amount });
+    async ({ negative, balance: typed, ...v }) => {
+      const amount = parseAmount(typed) || 0;
+      const balance = negative && amount ? -amount : amount;
+      // An untouched balance is not sent: a transaction may have changed it since the form opened.
+      const change = !account ? { balance } : balance !== account.balance ? { balance, previousBalance: account.balance } : {};
+      await save.mutateAsync({ ...v, ...change, id: account?.id, name: v.name.trim() });
       toast.success(account ? 'Account updated' : 'Account added');
       onDone();
     }

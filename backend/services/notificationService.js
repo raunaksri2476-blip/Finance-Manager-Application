@@ -1,5 +1,7 @@
+const mongoose = require('mongoose');
 const Notification = require('../models/Notification');
 const { formatMoney } = require('../utils/money');
+const { sendSecurityNotice } = require('./emailService');
 const { getBudgetsWithSpending } = require('./budgetService');
 
 const money = (user, amount) => formatMoney(user.currency, amount);
@@ -48,4 +50,13 @@ const notifyGoalComplete = (user, goal) =>
     })
   );
 
-module.exports = { checkBudgetAlerts, notifyGoalComplete };
+/** Tells the owner about a change to their login, in the app and by email. Goes to the address before a change. */
+const notifySecurity = (user, title, message, email = user.email) =>
+  quietly(async () => {
+    await Notification.create({
+      userID: user._id, title, message, type: 'warning', link: '/settings?tab=security', dedupeKey: `security:${new mongoose.Types.ObjectId()}`,
+    });
+    await sendSecurityNotice(email, title, message);
+  });
+
+module.exports = { notifySecurity, checkBudgetAlerts, notifyGoalComplete };

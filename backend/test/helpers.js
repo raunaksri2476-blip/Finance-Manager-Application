@@ -1,5 +1,5 @@
 process.env.NODE_ENV = 'test';
-delete process.env.JWT_SECRET;
+for (const name of ['DATA_ENCRYPTION_KEY', 'RESEND_API_KEY', 'EMAIL_FROM', 'CORS_ORIGINS', 'VERCEL']) delete process.env[name];
 
 const mongoose = require('mongoose');
 
@@ -35,14 +35,19 @@ const stop = async () => {
   await memory?.stop();
 };
 
-/** A browser-like client that keeps its own session cookie. */
+let addresses = 0;
+/** A browser-like client with its own address, session cookie and Origin header. */
 const client = () => {
   let cookie = '';
+  addresses += 1;
+  const address = `10.0.${addresses >> 8}.${addresses & 255}`;
   const call = async (method, path, body, headers = {}) => {
     const res = await fetch(base + path, {
       method,
-      headers: { 'Content-Type': 'application/json', ...(cookie && { cookie }), ...headers },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      headers: {
+        'Content-Type': 'application/json', origin: base.replace('/api', ''), 'x-forwarded-for': address, ...(cookie && { cookie }), ...headers,
+      },
+      body: body === undefined || typeof body === 'string' ? body : JSON.stringify(body),
     });
     const set = res.headers.get('set-cookie');
     if (set) cookie = set.split(';')[0];
@@ -82,4 +87,19 @@ const newUser = async (balance = 1000) => {
 
 const day = (offset = 0) => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
 
-module.exports = { start, stop, client, newUser, day };
+/** Moves the clock of one stored session back, as if that much time had passed. */
+const age = (c, fields) => mongoose.connection.collection('sessions').updateOne(
+  { _id: new mongoose.Types.ObjectId(c.cookie.split('=')[1].slice(0, 24)) },
+  { $set: Object.fromEntries(Object.entries(fields).map(([k, ms]) => [k, new Date(Date.now() - ms)])) }
+);
+
+const until = async (check) => {
+  for (let i = 0; i < 100; i += 1) {
+    const found = await check();
+    if (found) return found;
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  }
+  throw new Error('Waited too long');
+};
+
+module.exports = { age, until, start, stop, client, newUser, day };

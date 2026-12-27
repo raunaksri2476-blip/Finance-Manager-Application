@@ -9,16 +9,18 @@ export default defineConfig({
   plugins: [react()],
   server: {
     port: 3000,
-    host: true,
     proxy: api
   },
   preview: { proxy: api },
   build: {
-    rollupOptions: {
+    sourcemap: false, // the source stays out of the public site
+    rolldownOptions: {
       output: {
-        manualChunks: {
-          react: ['react', 'react-dom', 'react-router-dom'],
-          motion: ['framer-motion']
+        codeSplitting: {
+          groups: [
+            { name: 'react', test: /node_modules[\\/](react|react-dom|react-router|react-router-dom|scheduler)[\\/]/ },
+            { name: 'motion', test: /node_modules[\\/](framer-motion|motion-dom|motion-utils)[\\/]/ }
+          ]
         }
       }
     }
