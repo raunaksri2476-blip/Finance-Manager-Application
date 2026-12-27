@@ -1,19 +1,22 @@
 import React, { memo } from 'react';
+import { Trash2 } from 'lucide-react';
 import { formatDay } from '../lib/format';
 import { useMoney } from '../lib/money';
 import { openForm } from '../lib/overlays';
 import type { Transaction } from '../lib/types';
+import { IconButton } from '../ui/Button';
 import { CategoryIcon } from '../ui/CategoryIcon';
 
 interface Props {
   transaction: Transaction;
   /** The date is left out where rows already sit under one. */
   showDate?: boolean;
-  children?: React.ReactNode;
+  /** Adds a delete button. Pass a stable function, so unchanged rows never render again. */
+  onDelete?: (t: Transaction) => void;
 }
 
 /** One transaction. Selecting it opens it for editing. */
-export const TransactionRow: React.FC<Props> = memo(({ transaction: t, showDate = false, children }) => {
+export const TransactionRow: React.FC<Props> = memo(({ transaction: t, showDate = false, onDelete }) => {
   const money = useMoney();
   const details = [t.category?.name || 'Uncategorised', t.account.name, showDate && formatDay(t.date)].filter(Boolean).join(' · ');
   return (
@@ -34,7 +37,11 @@ export const TransactionRow: React.FC<Props> = memo(({ transaction: t, showDate 
           {money.signed(t.type === 'income' ? t.amount : -t.amount)}
         </span>
       </span>
-      {children && <span className="relative flex-shrink-0">{children}</span>}
+      {onDelete && (
+        <IconButton label={`Delete ${t.title}`} onClick={() => onDelete(t)} className="relative -mr-2 text-low transition-opacity hover:!text-coral focus-visible:opacity-100 group-hover:opacity-100 md:opacity-0">
+          <Trash2 className="h-4 w-4" />
+        </IconButton>
+      )}
     </li>
   );
 });

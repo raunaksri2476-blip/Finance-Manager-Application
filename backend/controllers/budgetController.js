@@ -31,7 +31,7 @@ const updateBudget = async (req, res) => {
   const budget = await Budget.findOneAndUpdate(
     { _id: req.params.id, userID: req.user._id },
     { $set: { ...(limit !== undefined && { budgetAmount: limit }), ...(alertThreshold !== undefined && { alertThreshold }) } },
-    { new: true, runValidators: true }
+    { returnDocument: 'after', runValidators: true }
   );
   if (!budget) throw new AppError(404, 'This budget no longer exists.');
   await respondWith(req, res, 200, budget);

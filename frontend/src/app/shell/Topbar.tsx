@@ -110,7 +110,7 @@ const Profile: React.FC = () => {
 };
 
 export const Topbar: React.FC = memo(() => (
-  <header className="app-chrome sticky top-0 z-20 border-b border-line bg-[#08090B]/[0.97]">
+  <header className="app-chrome sticky top-0 z-20 border-b border-line bg-ink-0">
     <div className="mx-auto flex h-[60px] max-w-[1320px] items-center gap-1.5 px-4 md:h-[68px] md:px-8">
       <Link to="/dashboard" aria-label="VYNQRO dashboard" className="mr-auto md:hidden">
         <VynqroLogoMark className="h-[26px] w-[26px]" />

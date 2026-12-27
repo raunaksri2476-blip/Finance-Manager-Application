@@ -51,7 +51,7 @@ const loginUser = async (req, res) => {
   const matches = await bcrypt.compare(password, user?.password || DUMMY_HASH);
   if (!user || !matches) {
     if (user) {
-      const updated = await User.findByIdAndUpdate(user._id, { $inc: { failedLogins: 1 } }, { new: true }).select('+failedLogins');
+      const updated = await User.findByIdAndUpdate(user._id, { $inc: { failedLogins: 1 } }, { returnDocument: 'after' }).select('+failedLogins');
       if (updated && updated.failedLogins >= MAX_FAILED_LOGINS) {
         await User.updateOne({ _id: user._id }, { failedLogins: 0, lockedUntil: new Date(Date.now() + LOCK_MS) });
       }
@@ -73,7 +73,7 @@ const logoutUser = (req, res) => {
 
 /** Signs out every device, then keeps this one signed in. */
 const logoutOtherDevices = async (req, res) => {
-  const user = await User.findByIdAndUpdate(req.user._id, { $inc: { tokenVersion: 1 } }, { new: true });
+  const user = await User.findByIdAndUpdate(req.user._id, { $inc: { tokenVersion: 1 } }, { returnDocument: 'after' });
   startSession(res, user);
   res.json({ ok: true });
 };
@@ -131,7 +131,7 @@ const resetPassword = async (req, res) => {
   const user = await User.findOneAndUpdate(
     { resetTokenHash: hashToken(req.data.token), resetTokenExpires: { $gt: new Date() } },
     { resetTokenHash: null, resetTokenExpires: null },
-    { new: true }
+    { returnDocument: 'after' }
   );
   if (!user) throw new AppError(400, 'This reset link has expired or was already used. Please request a new one.');
 

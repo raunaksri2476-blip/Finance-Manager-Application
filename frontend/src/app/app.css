@@ -18,6 +18,7 @@
   inset: 0;
   z-index: 0;
   pointer-events: none;
+  will-change: transform; /* keeps its own layer, so scrolling never paints it again */
   background:
     radial-gradient(60rem 32rem at 78% -12rem, rgba(124, 111, 240, 0.13), transparent 70%),
     radial-gradient(44rem 28rem at 8% 108%, rgba(124, 111, 240, 0.055), transparent 70%);

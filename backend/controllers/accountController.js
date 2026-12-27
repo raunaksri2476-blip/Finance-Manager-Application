@@ -36,7 +36,7 @@ const updateAccount = async (req, res) => {
   const account = await Account.findOneAndUpdate(
     { _id: req.params.id, userID: req.user._id },
     { $set: toFields(req.data) },
-    { new: true, runValidators: true }
+    { returnDocument: 'after', runValidators: true }
   );
   if (!account) throw new AppError(404, 'This account no longer exists.');
   res.json({ account: serialize.account(account) });

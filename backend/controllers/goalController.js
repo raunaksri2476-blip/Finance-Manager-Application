@@ -52,7 +52,7 @@ const addContribution = async (req, res) => {
     { _id: req.params.id, userID: req.user._id },
     // $literal keeps a note such as "$name" from being read as a field path.
     [{ $set: { contributions: { $concatArrays: ['$contributions', [{ $literal: entry }]] } } }, RESUM],
-    { new: true }
+    { returnDocument: 'after', updatePipeline: true }
   );
   if (!goal) throw missing();
   await respondWith(req, res, 201, goal);
@@ -73,7 +73,7 @@ const removeContribution = async (req, res) => {
       },
       RESUM,
     ],
-    { new: true }
+    { returnDocument: 'after', updatePipeline: true }
   );
   if (!goal) throw new AppError(404, 'This contribution no longer exists.');
   res.json({ goal: serialize.goal(goal, req.today) });

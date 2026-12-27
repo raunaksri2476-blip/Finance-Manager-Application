@@ -1,138 +1,62 @@
-# MyBudget — Personal Finance Manager Application
+# VYNQRO
 
-A comprehensive full-stack Personal Finance & Wealth Management application designed to track income, expenses, budgets, savings goals, multi-account balances, financial analytics, and administrative oversight.
+Personal finance app: accounts, transactions, budgets, savings goals and reports, with a public landing page.
 
-This workspace contains two complete implementations:
-1. **Primary Application (Root Workspace `/`):** React 18 + TypeScript + Vite + Tailwind CSS + Supabase (PostgreSQL with Row Level Security) + Capacitor (Mobile wrapper) + Admin God-Mode Portal + Automated Selenium Testing Suite.
-2. **Full-Stack MERN Module (`/finance-manager`):** Node.js + Express.js REST API + MongoDB/Mongoose (with automatic in-memory MongoDB fallback) + React 18 (Vite) frontend with PDF export.
+| Folder | What it is |
+| --- | --- |
+| `frontend/` | React 18, TypeScript, Vite, Tailwind, Framer Motion. The landing page is in `src/pages/LandingPage.tsx` and `src/components/Landing`. The signed-in app is in `src/app`. |
+| `backend/` | Express API with MongoDB (Mongoose). Every record belongs to one user. |
+| `vercel.json` | Deploys both as one site. `/api/*` goes to the backend. |
 
----
+The other files at the top level (`src/`, `android/`, `supabase-*.sql`, `test_*.py`, `mybudget.html`) belong to an earlier version and are not part of the deployed site.
 
-## 1. Technologies Actually Used
+## Run it locally
 
-### Primary Application (Root `/`)
-- **Frontend Framework:** React 18.3.1 with TypeScript 5.6.3
-- **Build Tool & Dev Server:** Vite 5.4.10
-- **Styling:** Tailwind CSS 3.4.15, PostCSS, Autoprefixer
-- **Routing:** React Router v7 (`react-router-dom` ^7.18.4)
-- **Database & Authentication:** Supabase (`@supabase/supabase-js` ^2.117.2) backed by PostgreSQL (`supabase-schema.sql`, `supabase-seed.sql`) with offline/local fallback via `localStorage`
-- **Data Visualization & UI:** Recharts 3.10.1, Framer Motion 13.2.0, Lucide React 0.475.0
-- **Mobile Packaging:** Capacitor 6.2.0 (`@capacitor/core`, `@capacitor/android`, `@capacitor/ios`)
-- **Automated Testing:** Python 3, Selenium WebDriver (`test_budget.py`, `test_non_functional.py`)
-
-### Full-Stack MERN Module (`/finance-manager`)
-- **Backend (`/finance-manager/backend`):**
-  - Node.js & Express.js (`express` ^4.19.2)
-  - Database: MongoDB with Mongoose ODM (`mongoose` ^8.2.1) & `mongodb-memory-server` (^9.1.6) zero-config fallback
-  - Authentication & Security: JWT (`jsonwebtoken` ^9.0.2), `bcryptjs` (^2.4.3), `helmet` (^7.1.0), `cors` (^2.8.5), `express-rate-limit` (^7.2.0)
-- **Frontend (`/finance-manager/frontend`):**
-  - React 18.2.0 (JSX), Vite 5.1.6, Tailwind CSS 3.4.1
-  - Routing & HTTP: React Router v6 (`react-router-dom` ^6.22.3), Axios (^1.6.8)
-  - Charts & Export: Recharts 2.12.3, Framer Motion 11.0.8, `jspdf` (^2.5.1) & `jspdf-autotable` (^3.8.2)
-
----
-
-## 2. Prerequisites
-
-- **Node.js:** v18.0.0 or higher (includes `npm`)
-- **Python (Optional, for Automated Testing):** Python 3.9+ with `selenium` installed (`pip install selenium`) and Google Chrome
-- **Database (Optional):**
-  - *Primary App:* Supabase project (or run immediately in offline/local mode without external setup)
-  - *MERN Backend:* Local MongoDB instance or MongoDB Atlas URI (automatically falls back to `mongodb-memory-server` if MongoDB is not running locally)
-
----
-
-## 3. Installation & Setup Steps
-
-### Option A: Running the Primary Application (Root Workspace)
-
-1. **Install dependencies:**
-   ```bash
-   npm install
-   ```
-
-2. **Configure Environment Variables:**
-   Copy `.env.example` to `.env`:
-   ```bash
-   cp .env.example .env
-   ```
-   - To connect a live Supabase PostgreSQL database, add your `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in `.env`, then run `supabase-schema.sql` and `supabase-seed.sql` inside your Supabase SQL Editor.
-   - If left unconfigured or offline, the application automatically runs using its built-in local persistence layer (`localStorage`) pre-seeded with realistic demo data.
-
-3. **Start the Development Server:**
-   ```bash
-   npm run dev
-   ```
-   The application will start at **`http://localhost:3000`**.
-
-4. **Build and Preview Production Bundle:**
-   ```bash
-   npm run build
-   npm run preview
-   ```
-
----
-
-### Option B: Running the Full-Stack MERN Application (`/finance-manager`)
-
-1. **Backend Setup (`/finance-manager/backend`):**
-   ```bash
-   cd finance-manager/backend
-   npm install
-   cp .env.example .env
-   npm run dev
-   ```
-   - The backend API starts at **`http://localhost:5000`**.
-   - If local MongoDB is not running, the server automatically boots an in-memory MongoDB instance and seeds default demo data.
-   - To manually seed a local MongoDB database: `npm run seed`.
-
-2. **Frontend Setup (`/finance-manager/frontend`):**
-   Open a second terminal:
-   ```bash
-   cd finance-manager/frontend
-   npm install
-   cp .env.example .env
-   npm run dev
-   ```
-   - The frontend starts at **`http://localhost:5173`**.
-
----
-
-## 4. Database Setup & Demo Credentials
-
-### Supabase PostgreSQL Setup (Primary App)
-1. Open your Supabase project dashboard -> **SQL Editor**.
-2. Execute `supabase-schema.sql` to create the `users`, `accounts`, `transactions`, `budgets`, and `goals` tables, Row Level Security (RLS) policies, and auth triggers.
-3. Execute `supabase-seed.sql` (optional) to populate sample financial records.
-
-### Demo Login Credentials
-- **Admin Portal Account (Primary App):**
-  - **Email:** `admin@financemanager.com`
-  - **Password:** `Admin@123` (or click the **Admin Portal** quick-access button on the login screen)
-- **Standard Demo User:**
-  - **Email:** `john@example.com`
-  - **Password:** `password123`
-
----
-
-## 5. Automated Testing (Functional & Non-Functional)
-
-With the primary application server running on `http://localhost:3000` (`npm run dev`), open a terminal and run:
+You need Node.js 20 or newer. In two terminals:
 
 ```bash
-# Run End-to-End Selenium Functional Tests (FT-01 to FT-05)
-python test_budget.py
-
-# Run Non-Functional Performance, Bundle Size & Security Audit (NFT-01 to NFT-03)
-python test_non_functional.py
+cd backend
+npm install
+npm run dev
 ```
 
----
+```bash
+cd frontend
+npm install
+npm run dev -- --port 5173
+```
 
-## 6. Known Limitations & Simulated Features
+Open http://localhost:5173/ and create an account. No configuration is needed: without `MONGODB_URI` the API downloads and starts a local MongoDB once, and keeps its data in `backend/data/`.
 
-For transparency during evaluation, the following features operate in simulated/sandbox mode or require external third-party credentials:
-1. **Setu Account Aggregator (`src/services/accountAggregatorService.ts`):** Implements a sandbox simulation fallback when `VITE_SETU_CLIENT_ID` and `VITE_SETU_CLIENT_SECRET` are not supplied. Bank accounts and credit cards are managed manually via the Accounts page.
-2. **Offline / Fallback Persistence (`src/context/FinanceContext.tsx` & `src/context/AuthContext.tsx`):** When a live Supabase project is not reachable or `.env` uses placeholder credentials, all CRUD operations (registration, login, transactions, budgets, goals, accounts, and Admin Portal user inspection) persist locally in the browser's `localStorage`.
-3. **Mobile Preview Modals (`QRScannerModal.tsx`, `ReferralModal.tsx`, `ServicesModal.tsx`):** Provide interactive UI demonstrations within the mobile companion view (`mybudget.html` / mobile preview) rather than processing real-world UPI/banking settlements.
-4. **Native Mobile Platforms (`android/`):** The Capacitor Android project wrapper is generated (`android/`), whereas generating the iOS Xcode project (`npm run cap:add:ios`) requires macOS with Xcode installed.
+For a demonstration, `npm run demo` in `backend/` creates a separate demo user with a year of sample activity and prints its login. It only works against a local server.
+
+## Tests
+
+```bash
+cd backend && npm test        # API, security and calculations
+cd frontend && npm run build  # type check and production build
+```
+
+## Deploy to Vercel
+
+1. Create a MongoDB database, for example a free MongoDB Atlas cluster. Create a database user and, under Network Access, allow connections from anywhere, because Vercel has no fixed addresses.
+2. In the Vercel project, under Settings, Environment Variables, add these for Production:
+
+   | Name | Value |
+   | --- | --- |
+   | `MONGODB_URI` | The Atlas connection string, including a database name such as `/vynqro` |
+   | `JWT_SECRET` | At least 32 random characters. Changing it signs everyone out. |
+   | `RESEND_API_KEY`, `EMAIL_FROM` | Optional. Needed for "Forgot your password?" emails. |
+   | `APP_URL` | Optional. The public address, if you use your own domain. |
+
+3. Merge to the production branch.
+4. Open `/api/health`. It answers `{"status":"ok","database":"connected"}` when everything is in place.
+
+Until the two required values are set, the landing page works and sign-in says that the service is not available. Nothing is stored in a temporary place.
+
+## How it works
+
+- **Sign-in** uses an `httpOnly` cookie. Passwords are hashed with bcrypt. Changing a password signs out other devices.
+- **Balances** change together with their transaction in one database transaction, so they cannot drift apart. This needs a replica set, which Atlas always is.
+- **Dates** are calendar days without a time zone. The browser sends its own "today", so months and budgets follow the user's calendar.
+- **Goals** track progress only. Contributions do not move money between accounts.

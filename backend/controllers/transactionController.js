@@ -23,7 +23,7 @@ const withRefs = (query) =>
 const effect = (type, amount) => (type === 'Income' ? amount : -amount);
 
 const applyToBalance = async (userID, accountID, delta, session) => {
-  const account = await Account.findOneAndUpdate({ _id: accountID, userID }, addMoney('balance', delta), { session });
+  const account = await Account.findOneAndUpdate({ _id: accountID, userID }, addMoney('balance', delta), { session, updatePipeline: true });
   if (!account) throw new AppError(400, 'Choose one of your accounts.', { fields: { accountId: 'This account no longer exists.' } });
 };
 
@@ -123,7 +123,7 @@ const updateTransaction = async (req, res) => {
     // The new account comes first: if it is not the user's, nothing has changed yet.
     await applyToBalance(userID, next.accountID, effect(next.transactionType, next.amount), session);
     await applyToBalance(userID, before.accountID, -effect(before.transactionType, before.amount), session);
-    return Transaction.findOneAndUpdate({ _id: before._id, userID }, { $set: next }, { new: true, session, runValidators: true });
+    return Transaction.findOneAndUpdate({ _id: before._id, userID }, { $set: next }, { returnDocument: 'after', session, runValidators: true });
   });
 
   await checkBudgetAlerts(req.user, req.today, [updated.categoryID]);

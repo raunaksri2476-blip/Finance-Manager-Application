@@ -1,6 +1,6 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { ArrowLeftRight, Download, Plus, Search, SlidersHorizontal, Trash2, X } from 'lucide-react';
+import { ArrowLeftRight, Download, Plus, Search, SlidersHorizontal, X } from 'lucide-react';
 import { api } from '../lib/api';
 import { formatDay } from '../lib/format';
 import { useMoney } from '../lib/money';
@@ -11,7 +11,7 @@ import {
 import type { Transaction } from '../lib/types';
 import { useDebounced } from '../lib/useDebounced';
 import { TransactionRow } from '../parts/TransactionRow';
-import { Button, Card, EmptyState, ErrorState, IconButton, PageHeader, Segmented, Select, SkeletonRows, TextField, toast } from '../ui';
+import { Button, Card, EmptyState, ErrorState, PageHeader, Segmented, Select, SkeletonRows, TextField, toast } from '../ui';
 
 const SORTS = [
   { value: 'newest', label: 'Newest first' },
@@ -21,8 +21,13 @@ const SORTS = [
 ];
 const KEYS = ['search', 'type', 'categoryId', 'accountId', 'from', 'to', 'sort'] as const;
 
+interface DayGroup {
+  date: string;
+  items: Transaction[];
+}
+
 const groupByDay = (items: Transaction[]) => {
-  const groups: { date: string; items: Transaction[] }[] = [];
+  const groups: DayGroup[] = [];
   for (const t of items) {
     const last = groups[groups.length - 1];
     if (last?.date === t.date) last.items.push(t);
@@ -30,6 +35,19 @@ const groupByDay = (items: Transaction[]) => {
   }
   return groups;
 };
+
+/** Typing in the search field does not touch the list until new results arrive. */
+const DayGroups: React.FC<{ groups: DayGroup[]; onDelete: (t: Transaction) => void }> = memo(({ groups, onDelete }) => (
+  <>
+    {groups.map((g) => g.items.length > 0 && (
+      <section key={g.date || 'all'} className="py-2" style={{ contain: 'layout style' }}>
+        {g.date && <h2 className="pb-1 pt-3 text-[12.5px] font-medium text-low">{formatDay(g.date)}</h2>}
+        <ul>{g.items.map((t) => <TransactionRow key={t.id} transaction={t} showDate={!g.date} onDelete={onDelete} />)}</ul>
+      </section>
+    ))}
+  </>
+));
+DayGroups.displayName = 'DayGroups';
 
 const TransactionsPage: React.FC = () => {
   // Filters live in the address, so links, reloads and the back button keep them.
@@ -108,16 +126,17 @@ const TransactionsPage: React.FC = () => {
       setExporting(false);
     }
   };
-  const askDelete = (t: Transaction) =>
+  const { mutateAsync: removeOne } = remove;
+  const askDelete = useCallback((t: Transaction) =>
     confirm({
       title: 'Delete this transaction?',
       description: `“${t.title}” will be removed and the balance of ${t.account.name} will change by ${money.signed(t.type === 'income' ? -t.amount : t.amount)}.`,
       confirmLabel: 'Delete',
       run: async () => {
-        await remove.mutateAsync(t);
+        await removeOne(t);
         toast.success('Transaction deleted');
       }
-    });
+    }), [money, removeOne]);
 
   const types = [{ value: '', label: 'All' }, { value: 'income', label: 'Income' }, { value: 'expense', label: 'Expenses' }];
   return (
@@ -181,7 +200,8 @@ const TransactionsPage: React.FC = () => {
         )}
       </div>
 
-      <Card order={2} className="!p-0">
+      {/* A flat surface: this card grows while scrolling, and a gradient would be painted again each time. */}
+      <Card order={2} className="!p-0" style={{ background: '#0F1014' }}>
         <div className="flex min-h-[52px] flex-wrap items-center gap-x-5 gap-y-1 border-b border-line px-5 py-3 text-[13px] text-low md:px-6" aria-live="polite">
           {summary && (
             <>
@@ -204,20 +224,7 @@ const TransactionsPage: React.FC = () => {
               </EmptyState>
             )
           )}
-          {groups.map((g) => g.items.length > 0 && (
-            <section key={g.date || 'all'} className="py-2">
-              {g.date && <h2 className="pb-1 pt-3 text-[12.5px] font-medium text-low">{formatDay(g.date)}</h2>}
-              <ul>
-                {g.items.map((t) => (
-                  <TransactionRow key={t.id} transaction={t} showDate={!g.date}>
-                    <IconButton label={`Delete ${t.title}`} onClick={() => askDelete(t)} className="-mr-2 text-low transition-opacity hover:!text-coral focus-visible:opacity-100 group-hover:opacity-100 md:opacity-0">
-                      <Trash2 className="h-4 w-4" />
-                    </IconButton>
-                  </TransactionRow>
-                ))}
-              </ul>
-            </section>
-          ))}
+          <DayGroups groups={groups} onDelete={askDelete} />
           <div ref={sentinel} />
           {isFetchingNextPage && <SkeletonRows rows={3} />}
           {query.isFetchNextPageError && <div className="py-4 text-center"><Button size="sm" onClick={() => void fetchNextPage()}>Load more</Button></div>}
