@@ -1,112 +1,56 @@
 const Account = require('../models/Account');
 const Transaction = require('../models/Transaction');
+const { withTransaction } = require('../config/db');
+const { AppError } = require('../utils/http');
+const { round2 } = require('../utils/money');
+const serialize = require('../utils/serialize');
 
-// @desc    Get all accounts for user
-// @route   GET /api/accounts
-// @access  Private
+const toFields = ({ name, type, balance, institution, lastFour, description }) =>
+  Object.fromEntries(
+    Object.entries({
+      accountName: name,
+      accountType: type,
+      balance: balance === undefined ? undefined : round2(balance),
+      institution,
+      lastFour,
+      description,
+    }).filter(([, v]) => v !== undefined)
+  );
+
 const getAccounts = async (req, res) => {
-  try {
-    const accounts = await Account.find({ userID: req.user._id }).sort({ createdAt: -1 });
-    res.json(accounts);
-  } catch (error) {
-    res.status(500).json({ message: error.message });
-  }
+  const userID = req.user._id;
+  const [accounts, counts] = await Promise.all([
+    Account.find({ userID }).sort({ createdAt: 1 }).lean(),
+    Transaction.aggregate([{ $match: { userID } }, { $group: { _id: '$accountID', count: { $sum: 1 } } }]),
+  ]);
+  const stats = new Map(counts.map((c) => [String(c._id), c]));
+  res.json({ accounts: accounts.map((a) => serialize.account(a, stats.get(String(a._id)))) });
 };
 
-// @desc    Create new account
-// @route   POST /api/accounts
-// @access  Private
 const createAccount = async (req, res) => {
-  try {
-    const { accountName, accountType, balance, description } = req.body;
-
-    if (!accountName) {
-      return res.status(400).json({ message: 'Account name is required' });
-    }
-
-    const account = await Account.create({
-      userID: req.user._id,
-      accountName,
-      accountType: accountType || 'Bank Account',
-      balance: balance !== undefined ? Number(balance) : 0,
-      description: description || '',
-    });
-
-    res.status(201).json(account);
-  } catch (error) {
-    res.status(500).json({ message: error.message });
-  }
+  const account = await Account.create({ ...toFields(req.data), userID: req.user._id });
+  res.status(201).json({ account: serialize.account(account) });
 };
 
-// @desc    Get account by ID
-// @route   GET /api/accounts/:id
-// @access  Private
-const getAccountById = async (req, res) => {
-  try {
-    const account = await Account.findOne({ _id: req.params.id, userID: req.user._id });
-    if (!account) {
-      return res.status(404).json({ message: 'Account not found' });
-    }
-
-    // Get recent transactions for this account
-    const transactions = await Transaction.find({ accountID: account._id, userID: req.user._id })
-      .populate('categoryID', 'categoryName categoryType color')
-      .sort({ transactionDate: -1 });
-
-    res.json({ account, transactions });
-  } catch (error) {
-    res.status(500).json({ message: error.message });
-  }
-};
-
-// @desc    Update account
-// @route   PUT /api/accounts/:id
-// @access  Private
 const updateAccount = async (req, res) => {
-  try {
-    const { accountName, accountType, balance, description } = req.body;
-
-    const account = await Account.findOne({ _id: req.params.id, userID: req.user._id });
-    if (!account) {
-      return res.status(404).json({ message: 'Account not found' });
-    }
-
-    if (accountName !== undefined) account.accountName = accountName;
-    if (accountType !== undefined) account.accountType = accountType;
-    if (balance !== undefined) account.balance = Number(balance);
-    if (description !== undefined) account.description = description;
-
-    const updatedAccount = await account.save();
-    res.json(updatedAccount);
-  } catch (error) {
-    res.status(500).json({ message: error.message });
-  }
+  const account = await Account.findOneAndUpdate(
+    { _id: req.params.id, userID: req.user._id },
+    { $set: toFields(req.data) },
+    { new: true, runValidators: true }
+  );
+  if (!account) throw new AppError(404, 'This account no longer exists.');
+  res.json({ account: serialize.account(account) });
 };
 
-// @desc    Delete account
-// @route   DELETE /api/accounts/:id
-// @access  Private
+/** Removes the account together with its transactions. */
 const deleteAccount = async (req, res) => {
-  try {
-    const account = await Account.findOne({ _id: req.params.id, userID: req.user._id });
-    if (!account) {
-      return res.status(404).json({ message: 'Account not found' });
-    }
-
-    // Delete associated transactions
-    await Transaction.deleteMany({ accountID: account._id, userID: req.user._id });
-
-    await Account.deleteOne({ _id: account._id });
-    res.json({ message: 'Account and associated transactions removed' });
-  } catch (error) {
-    res.status(500).json({ message: error.message });
-  }
+  const deletedTransactions = await withTransaction(async (session) => {
+    const account = await Account.findOneAndDelete({ _id: req.params.id, userID: req.user._id }, { session });
+    if (!account) throw new AppError(404, 'This account no longer exists.');
+    const result = await Transaction.deleteMany({ accountID: account._id, userID: req.user._id }, { session });
+    return result.deletedCount;
+  });
+  res.json({ ok: true, deletedTransactions });
 };
 
-module.exports = {
-  getAccounts,
-  createAccount,
-  getAccountById,
-  updateAccount,
-  deleteAccount,
-};
+module.exports = { getAccounts, createAccount, updateAccount, deleteAccount };

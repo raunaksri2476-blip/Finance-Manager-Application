@@ -1,42 +1,53 @@
 const mongoose = require('mongoose');
+const { isProduction, getMongoUri } = require('./env');
 
-// Ensure all models are registered before DB connection / fallback setup
-require('../models/User');
-require('../models/Account');
-require('../models/Category');
-require('../models/Transaction');
-require('../models/Budget');
-require('../models/Goal');
-require('../models/Notification');
+mongoose.set('strictQuery', true);
 
-const { ensureDemoUserSeeded } = require('../utils/seedHelper');
-const { enableJsonFallback } = require('../utils/jsonFallback');
+let connecting = null;
+let canUseTransactions = false;
 
-let isInitialized = false;
+const connect = async () => {
+  let uri = getMongoUri();
+  if (!uri) {
+    if (isProduction) {
+      const err = new Error('MONGODB_URI is not set');
+      err.code = 'CONFIG_MISSING';
+      throw err;
+    }
+    uri = await require('./devDatabase').startDevDatabase();
+  }
 
+  await mongoose.connect(uri, {
+    serverSelectionTimeoutMS: 8000,
+    maxPoolSize: 10,
+  });
+
+  // Multi-document transactions need a replica set (every Atlas cluster is one).
+  const hello = await mongoose.connection.db.admin().command({ hello: 1 });
+  canUseTransactions = Boolean(hello.setName) || hello.msg === 'isdbgrid';
+  if (!canUseTransactions) {
+    console.warn('MongoDB is a standalone server: balance updates run without transactions.');
+  }
+  return mongoose.connection;
+};
+
+/** Connects once per process and reuses the connection between requests. */
 const connectDB = async () => {
-  if (isInitialized) {
-    return;
-  }
-
-  try {
-    const connStr = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/finance_manager';
-    console.log(`Connecting to MongoDB at ${connStr.replace(/\/\/.*@/, '//***@')}...`);
-
-    const conn = await mongoose.connect(connStr, {
-      serverSelectionTimeoutMS: 2000,
+  if (mongoose.connection.readyState === 1 && !connecting) return mongoose.connection;
+  if (!connecting) {
+    connecting = connect().catch((err) => {
+      connecting = null; // let the next request try again
+      throw err;
     });
-
-    isInitialized = true;
-    console.log(`MongoDB Connected: ${conn.connection.host}`);
-    await ensureDemoUserSeeded();
-    return conn;
-  } catch (error) {
-    console.warn(`Local/Remote MongoDB unreachable (${error.message}). Switching to instant persistent JSON database engine...`);
-    enableJsonFallback(mongoose);
-    isInitialized = true;
-    await ensureDemoUserSeeded();
   }
+  return connecting;
+};
+
+/** Runs `work(session)` atomically when the server supports it. */
+const withTransaction = async (work) => {
+  if (!canUseTransactions) return work(undefined);
+  return mongoose.connection.transaction((session) => work(session));
 };
 
 module.exports = connectDB;
+module.exports.withTransaction = withTransaction;

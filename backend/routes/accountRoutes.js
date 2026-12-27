@@ -1,23 +1,16 @@
 const express = require('express');
-const router = express.Router();
-const {
-  getAccounts,
-  createAccount,
-  getAccountById,
-  updateAccount,
-  deleteAccount,
-} = require('../controllers/accountController');
+const accounts = require('../controllers/accountController');
 const { protect } = require('../middleware/authMiddleware');
+const validate = require('../middleware/validate');
+const { asyncHandler: h } = require('../utils/http');
+const schemas = require('../utils/schemas');
 
+const router = express.Router();
 router.use(protect);
 
-router.route('/')
-  .get(getAccounts)
-  .post(createAccount);
-
-router.route('/:id')
-  .get(getAccountById)
-  .put(updateAccount)
-  .delete(deleteAccount);
+router.get('/', h(accounts.getAccounts));
+router.post('/', validate(schemas.account), h(accounts.createAccount));
+router.put('/:id', validate(schemas.accountUpdate), h(accounts.updateAccount));
+router.delete('/:id', h(accounts.deleteAccount));
 
 module.exports = router;

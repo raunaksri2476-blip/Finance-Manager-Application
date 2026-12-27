@@ -1,38 +1,17 @@
 const mongoose = require('mongoose');
 
+/** A budget repeats every month or year; spending is counted within the current period. */
 const budgetSchema = new mongoose.Schema(
   {
-    userID: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'User',
-      required: true,
-      index: true,
-    },
-    categoryID: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'Category',
-      required: true,
-    },
-    budgetAmount: {
-      type: Number,
-      required: [true, 'Budget amount is required'],
-      min: [1, 'Budget amount must be greater than 0'],
-    },
-    startDate: {
-      type: Date,
-      required: true,
-      default: () => new Date(new Date().getFullYear(), new Date().getMonth(), 1),
-    },
-    endDate: {
-      type: Date,
-      required: true,
-      default: () => new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0, 23, 59, 59),
-    },
+    userID: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+    categoryID: { type: mongoose.Schema.Types.ObjectId, ref: 'Category', required: true },
+    budgetAmount: { type: Number, required: true, min: 1 },
+    period: { type: String, enum: ['monthly', 'yearly'], default: 'monthly' },
+    alertThreshold: { type: Number, default: 80, min: 1, max: 100 },
   },
-  {
-    timestamps: true,
-  }
+  { timestamps: true }
 );
 
-const Budget = mongoose.model('Budget', budgetSchema);
-module.exports = Budget;
+budgetSchema.index({ userID: 1, categoryID: 1, period: 1 }, { unique: true });
+
+module.exports = mongoose.model('Budget', budgetSchema);

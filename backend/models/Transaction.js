@@ -2,46 +2,21 @@ const mongoose = require('mongoose');
 
 const transactionSchema = new mongoose.Schema(
   {
-    userID: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'User',
-      required: true,
-      index: true,
-    },
-    accountID: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'Account',
-      required: [true, 'Account is required'],
-    },
-    categoryID: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'Category',
-      required: [true, 'Category is required'],
-    },
-    amount: {
-      type: Number,
-      required: [true, 'Amount is required'],
-      min: [0, 'Amount must be positive'],
-    },
-    transactionType: {
-      type: String,
-      enum: ['Income', 'Expense'],
-      required: true,
-    },
-    transactionDate: {
-      type: Date,
-      default: Date.now,
-    },
-    description: {
-      type: String,
-      default: '',
-      trim: true,
-    },
+    userID: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+    accountID: { type: mongoose.Schema.Types.ObjectId, ref: 'Account', required: true },
+    categoryID: { type: mongoose.Schema.Types.ObjectId, ref: 'Category', required: true },
+    amount: { type: Number, required: true, min: 0.01 },
+    transactionType: { type: String, enum: ['Income', 'Expense'], required: true },
+    // A calendar date, stored as midnight UTC so it never shifts between time zones.
+    transactionDate: { type: Date, required: true },
+    description: { type: String, required: true, trim: true, maxlength: 120 },
+    notes: { type: String, default: '', trim: true, maxlength: 500 },
   },
-  {
-    timestamps: true,
-  }
+  { timestamps: true }
 );
 
-const Transaction = mongoose.model('Transaction', transactionSchema);
-module.exports = Transaction;
+transactionSchema.index({ userID: 1, transactionDate: -1, _id: -1 });
+transactionSchema.index({ userID: 1, categoryID: 1, transactionDate: -1 });
+transactionSchema.index({ userID: 1, accountID: 1, transactionDate: -1 });
+
+module.exports = mongoose.model('Transaction', transactionSchema);

@@ -1,88 +1,21 @@
-const { getDashboardData } = require('../services/dashboardService');
-const { getMonthlyReport: getMonthlyData } = require('../services/reportService');
-const Transaction = require('../models/Transaction');
-const Account = require('../models/Account');
+const { z } = require('zod');
+const { getDashboard, getPeriodReport, getSpendingPlan } = require('../services/reportService');
+const { AppError } = require('../utils/http');
+const { parseDay } = require('../utils/dates');
 
-// @desc    Get dashboard analytics report
-// @route   GET /api/reports/dashboard
-// @access  Private
-const getDashboardReport = async (req, res) => {
-  try {
-    const data = await getDashboardData(req.user._id);
-    res.json(data);
-  } catch (error) {
-    res.status(500).json({ message: error.message });
-  }
+const summaryQuery = z.object({ period: z.enum(['month', 'year']).default('month'), value: z.string().optional() });
+const planQuery = z.object({ months: z.coerce.number().int().min(1).max(24).default(6) });
+
+const dashboard = async (req, res) => res.json(await getDashboard(req.user, req.today));
+
+/** `value` is "2026-12" for a month and "2026" for a year; the current one is the default. */
+const summary = async (req, res) => {
+  const { period, value } = req.data;
+  const anchor = value ? parseDay(period === 'year' ? `${value}-01-01` : `${value}-01`) : req.today;
+  if (!anchor) throw new AppError(400, 'Choose a valid period.');
+  res.json(await getPeriodReport(req.user, req.today, period, anchor));
 };
 
-// @desc    Get monthly full report
-// @route   GET /api/reports/monthly
-// @access  Private
-const getMonthlyReport = async (req, res) => {
-  try {
-    const data = await getMonthlyData(req.user._id);
-    res.json(data);
-  } catch (error) {
-    res.status(500).json({ message: error.message });
-  }
-};
+const spendingPlan = async (req, res) => res.json(await getSpendingPlan(req.user, req.today, req.data.months));
 
-// @desc    Get category report
-// @route   GET /api/reports/categories
-// @access  Private
-const getCategoryReport = async (req, res) => {
-  try {
-    const categoryReport = await Transaction.aggregate([
-      { $match: { userID: req.user._id, transactionType: 'Expense' } },
-      {
-        $group: {
-          _id: '$categoryID',
-          totalAmount: { $sum: '$amount' },
-          count: { $sum: 1 },
-        },
-      },
-      {
-        $lookup: {
-          from: 'categories',
-          localField: '_id',
-          foreignField: '_id',
-          as: 'categoryDetails',
-        },
-      },
-      { $unwind: '$categoryDetails' },
-      {
-        $project: {
-          categoryName: '$categoryDetails.categoryName',
-          color: '$categoryDetails.color',
-          icon: '$categoryDetails.icon',
-          totalAmount: 1,
-          count: 1,
-        },
-      },
-      { $sort: { totalAmount: -1 } },
-    ]);
-
-    res.json(categoryReport);
-  } catch (error) {
-    res.status(500).json({ message: error.message });
-  }
-};
-
-// @desc    Get account report
-// @route   GET /api/reports/accounts
-// @access  Private
-const getAccountReport = async (req, res) => {
-  try {
-    const accounts = await Account.find({ userID: req.user._id });
-    res.json(accounts);
-  } catch (error) {
-    res.status(500).json({ message: error.message });
-  }
-};
-
-module.exports = {
-  getDashboardReport,
-  getMonthlyReport,
-  getCategoryReport,
-  getAccountReport,
-};
+module.exports = { dashboard, summary, spendingPlan, summaryQuery, planQuery };

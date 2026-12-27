@@ -1,16 +1,13 @@
 const express = require('express');
-const router = express.Router();
-const {
-  getNotifications,
-  markAsRead,
-  deleteNotification,
-} = require('../controllers/notificationController');
+const notifications = require('../controllers/notificationController');
 const { protect } = require('../middleware/authMiddleware');
+const { asyncHandler: h } = require('../utils/http');
 
+const router = express.Router();
 router.use(protect);
 
-router.get('/', getNotifications);
-router.put('/:id/read', markAsRead);
-router.delete('/:id', deleteNotification);
+router.get('/', h(notifications.getNotifications));
+router.put('/read-all', h(notifications.markAllAsRead));
+router.put('/:id/read', h(notifications.markAsRead));
 
 module.exports = router;

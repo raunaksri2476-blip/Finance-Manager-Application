@@ -2,34 +2,19 @@ const mongoose = require('mongoose');
 
 const notificationSchema = new mongoose.Schema(
   {
-    userID: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'User',
-      required: true,
-      index: true,
-    },
-    title: {
-      type: String,
-      required: true,
-    },
-    message: {
-      type: String,
-      required: true,
-    },
-    type: {
-      type: String,
-      enum: ['info', 'warning', 'success', 'danger'],
-      default: 'info',
-    },
-    isRead: {
-      type: Boolean,
-      default: false,
-    },
+    userID: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+    title: { type: String, required: true },
+    message: { type: String, required: true },
+    type: { type: String, enum: ['info', 'warning', 'success', 'danger'], default: 'info' },
+    link: { type: String, default: '' },
+    isRead: { type: Boolean, default: false },
+    // One alert per event, e.g. "budget:<id>:2026-12:over".
+    dedupeKey: { type: String, required: true },
   },
-  {
-    timestamps: true,
-  }
+  { timestamps: true }
 );
 
-const Notification = mongoose.model('Notification', notificationSchema);
-module.exports = Notification;
+notificationSchema.index({ userID: 1, dedupeKey: 1 }, { unique: true });
+notificationSchema.index({ userID: 1, createdAt: -1 });
+
+module.exports = mongoose.model('Notification', notificationSchema);

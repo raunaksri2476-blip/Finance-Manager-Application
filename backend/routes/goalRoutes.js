@@ -1,24 +1,18 @@
 const express = require('express');
-const router = express.Router();
-const {
-  getGoals,
-  createGoal,
-  updateGoal,
-  addMoneyToGoal,
-  deleteGoal,
-} = require('../controllers/goalController');
+const goals = require('../controllers/goalController');
 const { protect } = require('../middleware/authMiddleware');
+const validate = require('../middleware/validate');
+const { asyncHandler: h } = require('../utils/http');
+const schemas = require('../utils/schemas');
 
+const router = express.Router();
 router.use(protect);
 
-router.route('/')
-  .get(getGoals)
-  .post(createGoal);
-
-router.put('/:id/add-money', addMoneyToGoal);
-
-router.route('/:id')
-  .put(updateGoal)
-  .delete(deleteGoal);
+router.get('/', h(goals.getGoals));
+router.post('/', validate(schemas.goal), h(goals.createGoal));
+router.put('/:id', validate(schemas.goalUpdate), h(goals.updateGoal));
+router.delete('/:id', h(goals.deleteGoal));
+router.post('/:id/contributions', validate(schemas.contribution), h(goals.addContribution));
+router.delete('/:id/contributions/:contributionId', h(goals.removeContribution));
 
 module.exports = router;

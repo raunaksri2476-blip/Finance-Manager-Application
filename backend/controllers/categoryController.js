@@ -1,89 +1,64 @@
+const Budget = require('../models/Budget');
 const Category = require('../models/Category');
+const Transaction = require('../models/Transaction');
+const { withTransaction } = require('../config/db');
+const { AppError } = require('../utils/http');
+const serialize = require('../utils/serialize');
 
-// @desc    Get all categories for user (including default categories)
-// @route   GET /api/categories
-// @access  Private
+const DUPLICATE = 'You already have a category with this name.';
+const rejectDuplicate = (err) => {
+  if (err.code === 11000) throw new AppError(409, DUPLICATE, { fields: { name: DUPLICATE } });
+  throw err;
+};
+
 const getCategories = async (req, res) => {
-  try {
-    const categories = await Category.find({
-      $or: [{ userID: req.user._id }, { userID: null }],
-    }).sort({ categoryName: 1 });
-
-    res.json(categories);
-  } catch (error) {
-    res.status(500).json({ message: error.message });
-  }
+  const categories = await Category.find({ userID: req.user._id }).sort({ isFallback: 1, createdAt: 1, _id: 1 }).lean();
+  res.json({ categories: categories.map(serialize.category) });
 };
 
-// @desc    Create category
-// @route   POST /api/categories
-// @access  Private
 const createCategory = async (req, res) => {
-  try {
-    const { categoryName, categoryType, icon, color } = req.body;
-
-    if (!categoryName || !categoryType) {
-      return res.status(400).json({ message: 'Category name and type are required' });
-    }
-
-    const category = await Category.create({
-      userID: req.user._id,
-      categoryName,
-      categoryType,
-      icon: icon || 'Tag',
-      color: color || '#6B7280',
-    });
-
-    res.status(201).json(category);
-  } catch (error) {
-    res.status(500).json({ message: error.message });
-  }
+  const { name, type, icon, color, isEssential } = req.data;
+  const category = await Category.create({
+    userID: req.user._id,
+    categoryName: name,
+    categoryType: type === 'income' ? 'Income' : 'Expense',
+    icon,
+    color,
+    isEssential: type === 'expense' && isEssential,
+  }).catch(rejectDuplicate);
+  res.status(201).json({ category: serialize.category(category) });
 };
 
-// @desc    Update category
-// @route   PUT /api/categories/:id
-// @access  Private
+/** The type is fixed, because existing transactions depend on it. */
 const updateCategory = async (req, res) => {
-  try {
-    const { categoryName, categoryType, icon, color } = req.body;
+  const { name, icon, color, isEssential } = req.data;
+  const category = await Category.findOne({ _id: req.params.id, userID: req.user._id });
+  if (!category) throw new AppError(404, 'This category no longer exists.');
+  if (category.isFallback && name !== category.categoryName) throw new AppError(400, 'The "Other" category cannot be renamed.');
 
-    const category = await Category.findOne({ _id: req.params.id, userID: req.user._id });
-    if (!category) {
-      return res.status(404).json({ message: 'Category not found or default category cannot be modified' });
-    }
-
-    if (categoryName !== undefined) category.categoryName = categoryName;
-    if (categoryType !== undefined) category.categoryType = categoryType;
-    if (icon !== undefined) category.icon = icon;
-    if (color !== undefined) category.color = color;
-
-    const updatedCategory = await category.save();
-    res.json(updatedCategory);
-  } catch (error) {
-    res.status(500).json({ message: error.message });
-  }
+  category.categoryName = name;
+  if (icon) category.icon = icon;
+  if (color) category.color = color;
+  if (isEssential !== undefined && category.categoryType === 'Expense') category.isEssential = isEssential;
+  await category.save().catch(rejectDuplicate);
+  res.json({ category: serialize.category(category) });
 };
 
-// @desc    Delete category
-// @route   DELETE /api/categories/:id
-// @access  Private
+/** Moves the category's transactions to "Other" and removes its budgets. */
 const deleteCategory = async (req, res) => {
-  try {
-    const category = await Category.findOne({ _id: req.params.id, userID: req.user._id });
-    if (!category) {
-      return res.status(404).json({ message: 'Category not found or default category cannot be deleted' });
-    }
+  const userID = req.user._id;
+  const movedTransactions = await withTransaction(async (session) => {
+    const category = await Category.findOne({ _id: req.params.id, userID }).session(session || null);
+    if (!category) throw new AppError(404, 'This category no longer exists.');
+    if (category.isFallback) throw new AppError(400, 'The "Other" category cannot be deleted.');
 
-    await Category.deleteOne({ _id: category._id });
-    res.json({ message: 'Category removed' });
-  } catch (error) {
-    res.status(500).json({ message: error.message });
-  }
+    const fallback = await Category.findOne({ userID, categoryType: category.categoryType, isFallback: true }).session(session || null);
+    const moved = await Transaction.updateMany({ userID, categoryID: category._id }, { categoryID: fallback._id }, { session });
+    await Budget.deleteMany({ userID, categoryID: category._id }, { session });
+    await Category.deleteOne({ _id: category._id, userID }, { session });
+    return moved.modifiedCount;
+  });
+  res.json({ ok: true, movedTransactions });
 };
 
-module.exports = {
-  getCategories,
-  createCategory,
-  updateCategory,
-  deleteCategory,
-};
+module.exports = { getCategories, createCategory, updateCategory, deleteCategory };

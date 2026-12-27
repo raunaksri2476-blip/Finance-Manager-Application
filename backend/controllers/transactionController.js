@@ -1,230 +1,164 @@
-const Transaction = require('../models/Transaction');
 const Account = require('../models/Account');
-const { checkAndGenerateNotifications } = require('../services/notificationService');
+const Category = require('../models/Category');
+const Transaction = require('../models/Transaction');
+const { withTransaction } = require('../config/db');
+const { checkBudgetAlerts } = require('../services/notificationService');
+const { AppError } = require('../utils/http');
+const { addMoney, round2 } = require('../utils/money');
+const { addDays, toDay } = require('../utils/dates');
+const serialize = require('../utils/serialize');
 
-// @desc    Get all transactions for user with filtering, search, sorting
-// @route   GET /api/transactions
-// @access  Private
+const EXPORT_LIMIT = 20000;
+const TYPE = { income: 'Income', expense: 'Expense' };
+const SORTS = {
+  newest: { transactionDate: -1, _id: -1 },
+  oldest: { transactionDate: 1, _id: 1 },
+  highest: { amount: -1, _id: -1 },
+  lowest: { amount: 1, _id: 1 },
+};
+
+const withRefs = (query) =>
+  query.populate('accountID', 'accountName').populate('categoryID', 'categoryName categoryType icon color isEssential isFallback');
+
+const effect = (type, amount) => (type === 'Income' ? amount : -amount);
+
+const applyToBalance = async (userID, accountID, delta, session) => {
+  const account = await Account.findOneAndUpdate({ _id: accountID, userID }, addMoney('balance', delta), { session });
+  if (!account) throw new AppError(400, 'Choose one of your accounts.', { fields: { accountId: 'This account no longer exists.' } });
+};
+
+const requireCategory = async (userID, categoryID, type, session) => {
+  const category = await Category.findOne({ _id: categoryID, userID, categoryType: type }).session(session || null);
+  if (!category) {
+    throw new AppError(400, 'Choose a category that matches the transaction type.', { fields: { categoryId: 'Choose a matching category.' } });
+  }
+};
+
+const buildFilter = async (userID, { search, type, categoryId, accountId, from, to }) => {
+  const filter = { userID };
+  if (type) filter.transactionType = TYPE[type];
+  if (categoryId) filter.categoryID = categoryId;
+  if (accountId) filter.accountID = accountId;
+  if (from || to) filter.transactionDate = { ...(from && { $gte: from }), ...(to && { $lt: addDays(to, 1) }) };
+  if (search) {
+    const pattern = new RegExp(search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+    const [categories, accounts] = await Promise.all([
+      Category.find({ userID, categoryName: pattern }).distinct('_id'),
+      Account.find({ userID, accountName: pattern }).distinct('_id'),
+    ]);
+    filter.$or = [
+      { description: pattern },
+      { notes: pattern },
+      { categoryID: { $in: categories } },
+      { accountID: { $in: accounts } },
+    ];
+  }
+  return filter;
+};
+
 const getTransactions = async (req, res) => {
-  try {
-    const { search, type, category, account, startDate, endDate, sortBy, page = 1, limit = 50 } = req.query;
+  const { sort, page, limit, ...filters } = req.data;
+  const filter = await buildFilter(req.user._id, filters);
 
-    const query = { userID: req.user._id };
+  // Aggregation does not cast ids the way find() does.
+  const match = Transaction.find(filter).cast(Transaction, { ...filter });
+  const [items, totals] = await Promise.all([
+    withRefs(Transaction.find(filter)).sort(SORTS[sort]).skip((page - 1) * limit).limit(limit).lean(),
+    Transaction.aggregate([
+      { $match: match },
+      { $group: { _id: '$transactionType', count: { $sum: 1 }, amount: { $sum: '$amount' } } },
+    ]),
+  ]);
 
-    if (type) query.transactionType = type;
-    if (category) query.categoryID = category;
-    if (account) query.accountID = account;
-
-    if (search) {
-      query.description = { $regex: search, $options: 'i' };
-    }
-
-    if (startDate || endDate) {
-      query.transactionDate = {};
-      if (startDate) query.transactionDate.$gte = new Date(startDate);
-      if (endDate) {
-        const end = new Date(endDate);
-        end.setHours(23, 59, 59, 999);
-        query.transactionDate.$lte = end;
-      }
-    }
-
-    let sortOptions = { transactionDate: -1, createdAt: -1 };
-    if (sortBy === 'oldest') sortOptions = { transactionDate: 1, createdAt: 1 };
-    if (sortBy === 'highest') sortOptions = { amount: -1 };
-    if (sortBy === 'lowest') sortOptions = { amount: 1 };
-
-    const total = await Transaction.countDocuments(query);
-    const transactions = await Transaction.find(query)
-      .populate('accountID', 'accountName accountType')
-      .populate('categoryID', 'categoryName categoryType icon color')
-      .sort(sortOptions)
-      .skip((page - 1) * limit)
-      .limit(Number(limit));
-
-    res.json({
-      transactions,
-      page: Number(page),
-      pages: Math.ceil(total / limit),
-      total,
-    });
-  } catch (error) {
-    res.status(500).json({ message: error.message });
-  }
+  const of = (type) => totals.find((t) => t._id === type);
+  const total = totals.reduce((n, t) => n + t.count, 0);
+  res.json({
+    transactions: items.map(serialize.transaction),
+    page,
+    total,
+    hasMore: page * limit < total,
+    income: round2(of('Income')?.amount),
+    expenses: round2(of('Expense')?.amount),
+  });
 };
 
-// @desc    Create new transaction & update account balance
-// @route   POST /api/transactions
-// @access  Private
 const createTransaction = async (req, res) => {
-  try {
-    const { accountID, categoryID, amount, transactionType, transactionDate, description } = req.body;
+  const userID = req.user._id;
+  const { title, amount, type, accountId, categoryId, date, notes } = req.data;
+  const transactionType = TYPE[type];
 
-    if (!accountID || !categoryID || amount === undefined || !transactionType) {
-      return res.status(400).json({ message: 'Account, category, amount, and type are required' });
-    }
+  const created = await withTransaction(async (session) => {
+    await requireCategory(userID, categoryId, transactionType, session);
+    await applyToBalance(userID, accountId, effect(transactionType, amount), session);
+    const [doc] = await Transaction.create(
+      [{ userID, accountID: accountId, categoryID: categoryId, amount, transactionType, transactionDate: date, description: title, notes }],
+      { session }
+    );
+    return doc;
+  });
 
-    const numAmount = Number(amount);
-    if (isNaN(numAmount) || numAmount <= 0) {
-      return res.status(400).json({ message: 'Amount must be a positive number' });
-    }
-
-    const account = await Account.findOne({ _id: accountID, userID: req.user._id });
-    if (!account) {
-      return res.status(404).json({ message: 'Selected account not found' });
-    }
-
-    const transaction = await Transaction.create({
-      userID: req.user._id,
-      accountID,
-      categoryID,
-      amount: numAmount,
-      transactionType,
-      transactionDate: transactionDate ? new Date(transactionDate) : new Date(),
-      description: description || '',
-    });
-
-    // Update account balance
-    if (transactionType === 'Income') {
-      account.balance += numAmount;
-    } else if (transactionType === 'Expense') {
-      account.balance -= numAmount;
-    }
-    await account.save();
-
-    // Trigger notification evaluations in background
-    checkAndGenerateNotifications(req.user._id).catch((err) => console.error(err));
-
-    const populatedTx = await Transaction.findById(transaction._id)
-      .populate('accountID', 'accountName accountType')
-      .populate('categoryID', 'categoryName categoryType icon color');
-
-    res.status(201).json(populatedTx);
-  } catch (error) {
-    res.status(500).json({ message: error.message });
-  }
+  await checkBudgetAlerts(req.user, req.today, [categoryId]);
+  res.status(201).json({ transaction: serialize.transaction(await withRefs(Transaction.findById(created._id)).lean()) });
 };
 
-// @desc    Get transaction by ID
-// @route   GET /api/transactions/:id
-// @access  Private
-const getTransactionById = async (req, res) => {
-  try {
-    const transaction = await Transaction.findOne({ _id: req.params.id, userID: req.user._id })
-      .populate('accountID', 'accountName accountType')
-      .populate('categoryID', 'categoryName categoryType icon color');
-
-    if (!transaction) {
-      return res.status(404).json({ message: 'Transaction not found' });
-    }
-
-    res.json(transaction);
-  } catch (error) {
-    res.status(500).json({ message: error.message });
-  }
-};
-
-// @desc    Update transaction & adjust account balances safely
-// @route   PUT /api/transactions/:id
-// @access  Private
 const updateTransaction = async (req, res) => {
-  try {
-    const { accountID, categoryID, amount, transactionType, transactionDate, description } = req.body;
+  const userID = req.user._id;
+  const { title, amount, type, accountId, categoryId, date, notes } = req.data;
 
-    const oldTransaction = await Transaction.findOne({ _id: req.params.id, userID: req.user._id });
-    if (!oldTransaction) {
-      return res.status(404).json({ message: 'Transaction not found' });
-    }
+  const updated = await withTransaction(async (session) => {
+    const before = await Transaction.findOne({ _id: req.params.id, userID }).session(session || null).lean();
+    if (!before) throw new AppError(404, 'This transaction no longer exists.');
 
-    // Reverse old transaction impact on old account
-    const oldAccount = await Account.findOne({ _id: oldTransaction.accountID, userID: req.user._id });
-    if (oldAccount) {
-      if (oldTransaction.transactionType === 'Income') {
-        oldAccount.balance -= oldTransaction.amount;
-      } else if (oldTransaction.transactionType === 'Expense') {
-        oldAccount.balance += oldTransaction.amount;
-      }
-      await oldAccount.save();
-    }
+    const next = {
+      accountID: accountId ?? String(before.accountID),
+      categoryID: categoryId ?? String(before.categoryID),
+      amount: amount ?? before.amount,
+      transactionType: type ? TYPE[type] : before.transactionType,
+      transactionDate: date ?? before.transactionDate,
+      description: title ?? before.description,
+      notes: notes ?? before.notes,
+    };
+    await requireCategory(userID, next.categoryID, next.transactionType, session);
 
-    // Update properties
-    const newAccountID = accountID || oldTransaction.accountID;
-    const newType = transactionType || oldTransaction.transactionType;
-    const newAmount = amount !== undefined ? Number(amount) : oldTransaction.amount;
+    // The new account comes first: if it is not the user's, nothing has changed yet.
+    await applyToBalance(userID, next.accountID, effect(next.transactionType, next.amount), session);
+    await applyToBalance(userID, before.accountID, -effect(before.transactionType, before.amount), session);
+    return Transaction.findOneAndUpdate({ _id: before._id, userID }, { $set: next }, { new: true, session, runValidators: true });
+  });
 
-    if (newAmount <= 0) {
-      return res.status(400).json({ message: 'Amount must be positive' });
-    }
-
-    oldTransaction.accountID = newAccountID;
-    if (categoryID) oldTransaction.categoryID = categoryID;
-    oldTransaction.amount = newAmount;
-    oldTransaction.transactionType = newType;
-    if (transactionDate) oldTransaction.transactionDate = new Date(transactionDate);
-    if (description !== undefined) oldTransaction.description = description;
-
-    await oldTransaction.save();
-
-    // Apply new transaction impact to target account
-    const targetAccount = await Account.findOne({ _id: newAccountID, userID: req.user._id });
-    if (targetAccount) {
-      if (newType === 'Income') {
-        targetAccount.balance += newAmount;
-      } else if (newType === 'Expense') {
-        targetAccount.balance -= newAmount;
-      }
-      await targetAccount.save();
-    }
-
-    // Trigger notifications
-    checkAndGenerateNotifications(req.user._id).catch((err) => console.error(err));
-
-    const updatedTx = await Transaction.findById(oldTransaction._id)
-      .populate('accountID', 'accountName accountType')
-      .populate('categoryID', 'categoryName categoryType icon color');
-
-    res.json(updatedTx);
-  } catch (error) {
-    res.status(500).json({ message: error.message });
-  }
+  await checkBudgetAlerts(req.user, req.today, [updated.categoryID]);
+  res.json({ transaction: serialize.transaction(await withRefs(Transaction.findById(updated._id)).lean()) });
 };
 
-// @desc    Delete transaction & reverse balance effect
-// @route   DELETE /api/transactions/:id
-// @access  Private
 const deleteTransaction = async (req, res) => {
-  try {
-    const transaction = await Transaction.findOne({ _id: req.params.id, userID: req.user._id });
-    if (!transaction) {
-      return res.status(404).json({ message: 'Transaction not found' });
-    }
-
-    // Reverse balance effect
-    const account = await Account.findOne({ _id: transaction.accountID, userID: req.user._id });
-    if (account) {
-      if (transaction.transactionType === 'Income') {
-        account.balance -= transaction.amount;
-      } else if (transaction.transactionType === 'Expense') {
-        account.balance += transaction.amount;
-      }
-      await account.save();
-    }
-
-    await Transaction.deleteOne({ _id: transaction._id });
-
-    // Trigger notifications
-    checkAndGenerateNotifications(req.user._id).catch((err) => console.error(err));
-
-    res.json({ message: 'Transaction removed and account balance updated' });
-  } catch (error) {
-    res.status(500).json({ message: error.message });
-  }
+  const userID = req.user._id;
+  await withTransaction(async (session) => {
+    const removed = await Transaction.findOneAndDelete({ _id: req.params.id, userID }, { session });
+    if (!removed) throw new AppError(404, 'This transaction no longer exists.');
+    await applyToBalance(userID, removed.accountID, -effect(removed.transactionType, removed.amount), session);
+  });
+  res.json({ ok: true });
 };
 
-module.exports = {
-  getTransactions,
-  createTransaction,
-  getTransactionById,
-  updateTransaction,
-  deleteTransaction,
+/** Quotes a CSV cell and stops spreadsheet programs from running it as a formula. */
+const csvCell = (value) => {
+  const raw = String(value ?? '');
+  const safe = typeof value === 'string' && /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+  return `"${safe.replace(/"/g, '""')}"`;
 };
+
+const exportTransactions = async (req, res) => {
+  const { sort, page, limit, ...filters } = req.data; // eslint-disable-line no-unused-vars
+  const filter = await buildFilter(req.user._id, filters);
+  const items = await withRefs(Transaction.find(filter)).sort(SORTS[sort]).limit(EXPORT_LIMIT).lean();
+
+  const rows = items.map(serialize.transaction).map((t) =>
+    [t.date, t.title, t.category?.name, t.account.name, t.type, t.type === 'income' ? t.amount : -t.amount, t.notes].map(csvCell).join(',')
+  );
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  res.setHeader('Content-Disposition', `attachment; filename="vynqro-transactions-${toDay(req.today)}.csv"`);
+  // The byte order mark makes Excel read the file as UTF-8.
+  res.send(`\uFEFF${[`Date,Description,Category,Account,Type,Amount (${req.user.currency}),Notes`, ...rows].join('\r\n')}`);
+};
+
+module.exports = { getTransactions, createTransaction, updateTransaction, deleteTransaction, exportTransactions };

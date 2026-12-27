@@ -1,65 +1,25 @@
 const Notification = require('../models/Notification');
-const { checkAndGenerateNotifications } = require('../services/notificationService');
+const { AppError } = require('../utils/http');
+const serialize = require('../utils/serialize');
 
-// @desc    Get user notifications
-// @route   GET /api/notifications
-// @access  Private
 const getNotifications = async (req, res) => {
-  try {
-    // Run notification check to make sure metrics are updated
-    await checkAndGenerateNotifications(req.user._id);
-
-    const notifications = await Notification.find({ userID: req.user._id }).sort({ createdAt: -1 });
-
-    const unreadCount = notifications.filter((n) => !n.isRead).length;
-
-    res.json({
-      notifications,
-      unreadCount,
-    });
-  } catch (error) {
-    res.status(500).json({ message: error.message });
-  }
+  const userID = req.user._id;
+  const [items, unread] = await Promise.all([
+    Notification.find({ userID }).sort({ createdAt: -1 }).limit(30).lean(),
+    Notification.countDocuments({ userID, isRead: false }),
+  ]);
+  res.json({ notifications: items.map(serialize.notification), unread });
 };
 
-// @desc    Mark notification as read
-// @route   PUT /api/notifications/:id/read
-// @access  Private
 const markAsRead = async (req, res) => {
-  try {
-    const notification = await Notification.findOne({ _id: req.params.id, userID: req.user._id });
-    if (!notification) {
-      return res.status(404).json({ message: 'Notification not found' });
-    }
-
-    notification.isRead = true;
-    await notification.save();
-
-    res.json(notification);
-  } catch (error) {
-    res.status(500).json({ message: error.message });
-  }
+  const result = await Notification.updateOne({ _id: req.params.id, userID: req.user._id }, { isRead: true });
+  if (!result.matchedCount) throw new AppError(404, 'This notification no longer exists.');
+  res.json({ ok: true });
 };
 
-// @desc    Delete notification
-// @route   DELETE /api/notifications/:id
-// @access  Private
-const deleteNotification = async (req, res) => {
-  try {
-    const notification = await Notification.findOne({ _id: req.params.id, userID: req.user._id });
-    if (!notification) {
-      return res.status(404).json({ message: 'Notification not found' });
-    }
-
-    await Notification.deleteOne({ _id: notification._id });
-    res.json({ message: 'Notification deleted' });
-  } catch (error) {
-    res.status(500).json({ message: error.message });
-  }
+const markAllAsRead = async (req, res) => {
+  await Notification.updateMany({ userID: req.user._id, isRead: false }, { isRead: true });
+  res.json({ ok: true });
 };
 
-module.exports = {
-  getNotifications,
-  markAsRead,
-  deleteNotification,
-};
+module.exports = { getNotifications, markAsRead, markAllAsRead };

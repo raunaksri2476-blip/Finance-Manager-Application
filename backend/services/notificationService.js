@@ -1,72 +1,51 @@
 const Notification = require('../models/Notification');
-const Budget = require('../models/Budget');
-const Transaction = require('../models/Transaction');
-const Goal = require('../models/Goal');
+const { formatMoney } = require('../utils/money');
+const { getBudgetsWithSpending } = require('./budgetService');
 
-/**
- * Automatically check and create system notifications for a user based on real metrics
- */
-const checkAndGenerateNotifications = async (userID) => {
+const money = (user, amount) => formatMoney(user.currency, amount);
+
+/** Creates an alert once; the unique key makes repeats and races harmless. */
+const notifyOnce = (userID, dedupeKey, data) =>
+  Notification.updateOne({ userID, dedupeKey }, { $setOnInsert: { ...data, userID, dedupeKey } }, { upsert: true }).catch((err) => {
+    if (err.code !== 11000) throw err;
+  });
+
+/** An alert that fails must never undo or fail the change that caused it. */
+const quietly = async (work) => {
   try {
-    // 1. Check Budgets
-    const budgets = await Budget.find({ userID }).populate('categoryID');
-    for (const budget of budgets) {
-      if (!budget.categoryID) continue;
-      
-      // Sum expenses for this budget category in range
-      const agg = await Transaction.aggregate([
-        {
-          $match: {
-            userID: budget.userID,
-            categoryID: budget.categoryID._id,
-            transactionType: 'Expense',
-            transactionDate: { $gte: budget.startDate, $lte: budget.endDate },
-          },
-        },
-        { $group: { _id: null, total: { $sum: '$amount' } } },
-      ]);
-
-      const spent = agg.length > 0 ? agg[0].total : 0;
-      const percentage = (spent / budget.budgetAmount) * 100;
-      const catName = budget.categoryID.categoryName;
-
-      if (percentage >= 100) {
-        const title = 'Budget Exceeded';
-        const message = `Your budget for ${catName} has been exceeded! Spent ₹${spent.toLocaleString()} of ₹${budget.budgetAmount.toLocaleString()}.`;
-        await createIfNotExists(userID, title, message, 'danger');
-      } else if (percentage >= 80) {
-        const title = 'Budget Warning';
-        const message = `${catName} budget is ${Math.round(percentage)}% used (₹${spent.toLocaleString()} / ₹${budget.budgetAmount.toLocaleString()}).`;
-        await createIfNotExists(userID, title, message, 'warning');
-      }
-    }
-
-    // 2. Check Goals
-    const goals = await Goal.find({ userID });
-    for (const goal of goals) {
-      const pct = (goal.currentAmount / goal.targetAmount) * 100;
-      if (pct >= 100) {
-        const title = 'Goal Achieved!';
-        const message = `Congratulations! You reached your goal "${goal.goalName}" of ₹${goal.targetAmount.toLocaleString()}.`;
-        await createIfNotExists(userID, title, message, 'success');
-      } else if (pct >= 85) {
-        const title = 'Close to Goal';
-        const message = `You are ${Math.round(pct)}% close to reaching your "${goal.goalName}" goal!`;
-        await createIfNotExists(userID, title, message, 'info');
-      }
-    }
+    await work();
   } catch (err) {
-    console.error('Notification generator error:', err.message);
+    console.error('Notification failed:', err.message);
   }
 };
 
-const createIfNotExists = async (userID, title, message, type) => {
-  const existing = await Notification.findOne({ userID, title, message });
-  if (!existing) {
-    await Notification.create({ userID, title, message, type });
-  }
-};
+const checkBudgetAlerts = (user, today, categoryIds) =>
+  quietly(async () => {
+    const budgets = await getBudgetsWithSpending(user._id, today, { categoryID: { $in: categoryIds } });
+    await Promise.all(
+      budgets.filter((b) => b.status !== 'ok').map((b) => {
+        const over = b.status === 'over';
+        const key = `budget:${b.id}:${b.periodStart}:${over ? 'over' : 'warning'}`;
+        return notifyOnce(user._id, key, {
+          title: over ? `${b.category.name} is over budget` : `${b.category.name} budget is nearly used`,
+          message: over
+            ? `You spent ${money(user, b.spent)} of ${money(user, b.limit)} this ${b.period === 'yearly' ? 'year' : 'month'}.`
+            : `${b.percentUsed}% used. ${money(user, b.remaining)} left this ${b.period === 'yearly' ? 'year' : 'month'}.`,
+          type: over ? 'danger' : 'warning',
+          link: '/budgets',
+        });
+      })
+    );
+  });
 
-module.exports = {
-  checkAndGenerateNotifications,
-};
+const notifyGoalComplete = (user, goal) =>
+  quietly(() =>
+    notifyOnce(user._id, `goal:${goal._id}:${goal.targetAmount}`, {
+      title: `${goal.goalName} is complete`,
+      message: `You reached your target of ${money(user, goal.targetAmount)}.`,
+      type: 'success',
+      link: '/goals',
+    })
+  );
+
+module.exports = { checkBudgetAlerts, notifyGoalComplete };

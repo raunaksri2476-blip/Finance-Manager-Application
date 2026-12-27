@@ -1,21 +1,16 @@
 const express = require('express');
-const router = express.Router();
-const {
-  getCategories,
-  createCategory,
-  updateCategory,
-  deleteCategory,
-} = require('../controllers/categoryController');
+const categories = require('../controllers/categoryController');
 const { protect } = require('../middleware/authMiddleware');
+const validate = require('../middleware/validate');
+const { asyncHandler: h } = require('../utils/http');
+const schemas = require('../utils/schemas');
 
+const router = express.Router();
 router.use(protect);
 
-router.route('/')
-  .get(getCategories)
-  .post(createCategory);
-
-router.route('/:id')
-  .put(updateCategory)
-  .delete(deleteCategory);
+router.get('/', h(categories.getCategories));
+router.post('/', validate(schemas.category), h(categories.createCategory));
+router.put('/:id', validate(schemas.category), h(categories.updateCategory));
+router.delete('/:id', h(categories.deleteCategory));
 
 module.exports = router;
