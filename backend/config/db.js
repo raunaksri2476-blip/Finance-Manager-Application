@@ -1,10 +1,13 @@
+const { attachDatabasePool } = require('@vercel/functions');
 const mongoose = require('mongoose');
-const { isProduction, getMongoUri } = require('./env');
+const { isProduction, getMongoUri, loadSessionSecret } = require('./env');
 
 mongoose.set('strictQuery', true);
 
 let connecting = null;
 let canUseTransactions = false;
+
+const hasDatabaseName = (uri) => /^mongodb(\+srv)?:\/\/[^/]+\/[^?]+/.test(uri);
 
 const connect = async () => {
   let uri = getMongoUri();
@@ -18,9 +21,14 @@ const connect = async () => {
   }
 
   await mongoose.connect(uri, {
+    // A connection string without a database name would otherwise use one called "test".
+    ...(!hasDatabaseName(uri) && { dbName: process.env.VERCEL_ENV === 'preview' ? 'vynqro_preview' : 'vynqro' }),
     serverSelectionTimeoutMS: 8000,
     maxPoolSize: 10,
+    maxIdleTimeMS: 60000,
   });
+  // Closes idle connections before Vercel suspends the function, so they never pile up.
+  if (process.env.VERCEL) attachDatabasePool(mongoose.connection.getClient());
 
   // Multi-document transactions need a replica set (every Atlas cluster is one).
   const hello = await mongoose.connection.db.admin().command({ hello: 1 });
@@ -28,12 +36,12 @@ const connect = async () => {
   if (!canUseTransactions) {
     console.warn('MongoDB is a standalone server: balance updates run without transactions.');
   }
+  await loadSessionSecret(mongoose.connection.db);
   return mongoose.connection;
 };
 
 /** Connects once per process and reuses the connection between requests. */
 const connectDB = async () => {
-  if (mongoose.connection.readyState === 1 && !connecting) return mongoose.connection;
   if (!connecting) {
     connecting = connect().catch((err) => {
       connecting = null; // let the next request try again

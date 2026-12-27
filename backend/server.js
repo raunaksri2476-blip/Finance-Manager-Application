@@ -6,7 +6,7 @@ const express = require('express');
 const rateLimit = require('express-rate-limit');
 const helmet = require('helmet');
 const connectDB = require('./config/db');
-const { getAllowedOrigins, getJwtSecret } = require('./config/env');
+const { getAllowedOrigins } = require('./config/env');
 const { notFound, errorHandler } = require('./middleware/errorMiddleware');
 const { verifyOrigin, clientDay } = require('./middleware/requestGuards');
 const { asyncHandler } = require('./utils/http');
@@ -41,7 +41,6 @@ app.use(
 /** Reports real readiness: "ok" only when the configuration and database work. */
 app.get('/api/health', async (req, res) => {
   try {
-    getJwtSecret();
     await connectDB();
     res.json({ status: 'ok', database: 'connected' });
   } catch (err) {

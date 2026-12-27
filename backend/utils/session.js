@@ -1,5 +1,5 @@
 const jwt = require('jsonwebtoken');
-const { getJwtSecret, isProduction } = require('../config/env');
+const { getSessionSecret, isProduction } = require('../config/env');
 
 const COOKIE_NAME = 'vynqro_session';
 const SESSION_DAYS = 14;
@@ -12,7 +12,7 @@ const cookieOptions = {
 };
 
 const startSession = (res, user) => {
-  const token = jwt.sign({ sub: String(user._id), v: user.tokenVersion || 0 }, getJwtSecret(), {
+  const token = jwt.sign({ sub: String(user._id), v: user.tokenVersion || 0 }, getSessionSecret(), {
     algorithm: 'HS256',
     expiresIn: `${SESSION_DAYS}d`,
   });
@@ -24,7 +24,7 @@ const endSession = (res) => res.clearCookie(COOKIE_NAME, cookieOptions);
 const readSession = (req) => {
   const token = req.cookies?.[COOKIE_NAME];
   if (!token) return null;
-  const secret = getJwtSecret();
+  const secret = getSessionSecret();
   try {
     return jwt.verify(token, secret, { algorithms: ['HS256'] });
   } catch {

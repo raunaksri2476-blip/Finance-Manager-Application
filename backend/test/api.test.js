@@ -21,6 +21,18 @@ describe('authentication', () => {
     assert.match(right.headers.get('set-cookie'), /SameSite=Lax/);
   });
 
+  test('without JWT_SECRET one random key is created and shared through the database', async () => {
+    assert.equal(process.env.JWT_SECRET, undefined);
+    const keys = await mongoose.connection.collection('server_secrets').find().toArray();
+    assert.equal(keys.length, 1);
+    assert.match(keys[0].value, /^[a-f\d]{96}$/);
+    const c = await newUser();
+    const forged = require('jsonwebtoken').sign({ sub: (await c.get('/auth/me')).data.user.id, v: 0 }, 'test-secret');
+    const stranger = client();
+    stranger.cookie = `vynqro_session=${forged}`;
+    assert.equal((await stranger.get('/auth/me')).status, 401);
+  });
+
   test('an unknown email and a wrong password get the same answer', async () => {
     const c = await newUser();
     const a = await client().post('/auth/login', { email: c.email, password: 'nope-nope-1' });

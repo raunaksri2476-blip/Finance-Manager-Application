@@ -39,20 +39,18 @@ cd frontend && npm run build  # type check and production build
 
 ## Deploy to Vercel
 
-1. Create a MongoDB database, for example a free MongoDB Atlas cluster. Create a database user and, under Network Access, allow connections from anywhere, because Vercel has no fixed addresses.
-2. In the Vercel project, under Settings, Environment Variables, add these for Production:
+1. In the Vercel project, open Storage, choose MongoDB Atlas and create a free cluster in the Mumbai region (`bom1`, where the API runs). Connect it to this project for Production and Preview. This sets `MONGODB_URI`.
+2. Redeploy, because a running release does not see new variables.
+3. Open `/api/health`. It answers `{"status":"ok","database":"connected"}` when everything is in place.
 
-   | Name | Value |
-   | --- | --- |
-   | `MONGODB_URI` | The Atlas connection string, including a database name such as `/vynqro` |
-   | `JWT_SECRET` | At least 32 random characters. Changing it signs everyone out. |
-   | `RESEND_API_KEY`, `EMAIL_FROM` | Optional. Needed for "Forgot your password?" emails. |
-   | `APP_URL` | Optional. The public address, if you use your own domain. |
+| Variable | |
+| --- | --- |
+| `MONGODB_URI` | Required. An existing MongoDB replica set works too. |
+| `JWT_SECRET` | Optional, at least 32 characters. Without it the API creates a random key and keeps it in the database. |
+| `RESEND_API_KEY`, `EMAIL_FROM` | Optional. Needed for "Forgot your password?" emails. |
+| `APP_URL` | Optional. The public address, if you use your own domain. |
 
-3. Merge to the production branch.
-4. Open `/api/health`. It answers `{"status":"ok","database":"connected"}` when everything is in place.
-
-Until the two required values are set, the landing page works and sign-in says that the service is not available. Nothing is stored in a temporary place.
+Preview releases use the separate database `vynqro_preview`, so tests never touch real data. Without a database the landing page works and sign-in says that the service is not available.
 
 ## How it works
 

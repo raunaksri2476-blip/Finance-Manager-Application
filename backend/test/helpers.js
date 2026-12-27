@@ -1,5 +1,5 @@
 process.env.NODE_ENV = 'test';
-process.env.JWT_SECRET = 'test-secret-test-secret-test-secret-1234';
+delete process.env.JWT_SECRET;
 
 const mongoose = require('mongoose');
 
@@ -17,8 +17,10 @@ const start = async () => {
   }
   if (!/test/.test(uri)) throw new Error('Tests erase the database, so its name must contain "test".');
   process.env.MONGODB_URI = uri;
-  await require('../config/db')();
+  await mongoose.connect(uri);
   await mongoose.connection.dropDatabase();
+  await mongoose.disconnect();
+  await require('../config/db')();
   await Promise.all(Object.values(mongoose.models).map((m) => m.createIndexes()));
   await new Promise((resolve) => {
     server = require('../server').listen(0, resolve);
