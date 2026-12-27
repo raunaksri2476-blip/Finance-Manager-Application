@@ -1,18 +1,20 @@
 import React, { lazy, useEffect } from 'react';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes } from 'react-router-dom';
 import './app.css';
 import { AuthLayout } from './auth/AuthLayout';
 import { ForgotPasswordPage, LoginPage, RegisterPage, ResetPasswordPage, VerifyEmailPage } from './auth/AuthPages';
 import { setSignedOutHandler } from './lib/api';
 import { closeAll } from './lib/overlays';
-import { ME_KEY, enterSession, queryClient } from './lib/queries';
+import { ME_KEY, enterSession, queryClient, useUser } from './lib/queries';
 import { AppShell } from './shell/AppShell';
 import { ErrorBoundary, NotFound } from './shell/StatusScreens';
-import { NAV } from './shell/routes';
+import { ADMIN, NAV } from './shell/routes';
 import { Toaster } from './ui/toast';
 
 const SCREENS = NAV.map(({ path, load }) => ({ path, Screen: lazy(load) }));
+const AdminScreen = lazy(ADMIN.load);
+const AdminOnly: React.FC = () => (useUser().isAdmin ? <AdminScreen /> : <Navigate to="/dashboard" replace />);
 
 /** Everything except the public pages. Visitors of the landing page never download it. */
 const AppRoutes: React.FC = () => {
@@ -37,6 +39,7 @@ const AppRoutes: React.FC = () => {
           </Route>
           <Route element={<AppShell />}>
             {SCREENS.map(({ path, Screen }) => <Route key={path} path={path} element={<Screen />} />)}
+            <Route path={ADMIN.path} element={<AdminOnly />} />
           </Route>
           <Route path="*" element={<NotFound />} />
         </Routes>

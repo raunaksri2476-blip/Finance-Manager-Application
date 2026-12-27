@@ -11,7 +11,29 @@ export interface User {
   /** False while the site has no email service, or when the address is confirmed. */
   canVerifyEmail: boolean;
   mfaEnabled: boolean;
+  /** Shows the admin page. The server checks this again for every request. */
+  isAdmin: boolean;
   createdAt: string;
+}
+
+/** A person with an account, as the admin page sees them. */
+export interface Member {
+  id: string;
+  name: string;
+  email: string;
+  joinedAt: string;
+  /** Null when they have not logged in since logins are recorded. */
+  lastLoginAt: string | null;
+}
+
+export interface MemberPage {
+  members: Member[];
+  matching: number;
+  total: number;
+  joinedThisWeek: number;
+  loggedInThisWeek: number;
+  page: number;
+  hasMore: boolean;
 }
 
 export const ACCOUNT_TYPES = [

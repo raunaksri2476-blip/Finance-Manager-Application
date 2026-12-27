@@ -4,11 +4,12 @@ import { motion } from 'framer-motion';
 import { PanelLeft } from 'lucide-react';
 import { VynqroLogoMark } from '../../components/Brand/Logo';
 import { GLIDE } from '../lib/motion';
-import { NAV } from './routes';
+import { useNav } from './routes';
 
 /** Labels fade while the panel narrows, and icons never move. */
 export const Sidebar: React.FC<{ collapsed: boolean; onToggle: () => void }> = memo(({ collapsed, onToggle }) => {
   const { pathname } = useLocation();
+  const nav = useNav();
   const label = `whitespace-nowrap transition-opacity duration-150 ${collapsed ? 'opacity-0' : 'opacity-100'}`;
   return (
     <aside
@@ -20,7 +21,7 @@ export const Sidebar: React.FC<{ collapsed: boolean; onToggle: () => void }> = m
         <span className={`vq-display text-[16px] font-semibold tracking-[0.02em] ${label}`}>VYNQRO</span>
       </Link>
       <nav aria-label="Main" className="flex-1 space-y-1 px-3 pt-3">
-        {NAV.map(({ path, label: name, icon: Icon, load }) => {
+        {nav.map(({ path, label: name, icon: Icon, load }) => {
           const active = pathname === path;
           return (
             <Link

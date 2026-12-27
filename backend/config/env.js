@@ -63,6 +63,14 @@ const getAppUrl = (req) =>
     || ''
   ).replace(/\/$/, '');
 
+/**
+ * People who may open the admin page, named by user id. Never by email: addresses are not
+ * confirmed, so anyone could sign up with one. The list lives outside the database and no
+ * request can change it. Without it there is no admin.
+ */
+const isAdmin = (userID) =>
+  (process.env.ADMIN_USER_IDS || '').split(',').map((v) => v.trim().toLowerCase()).filter(Boolean).includes(String(userID));
+
 module.exports = {
-  isServerless, isProduction, DATA_DIR, configError, loadDataKeys, getDataKeys, getMongoUri, getAllowedOrigins, getAppUrl,
+  isAdmin, isServerless, isProduction, DATA_DIR, configError, loadDataKeys, getDataKeys, getMongoUri, getAllowedOrigins, getAppUrl,
 };

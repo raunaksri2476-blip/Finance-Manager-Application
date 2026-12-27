@@ -71,6 +71,12 @@ const transactionQuery = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(30),
 });
 
+const memberQuery = z.object({
+  search: blankToUndefined(z.string().trim().max(100)),
+  sort: z.enum(['joined', 'login']).default('joined'),
+  page: z.coerce.number().int().min(1).max(100000).default(1),
+});
+
 module.exports = {
   CURRENCIES,
   DATE_FORMATS,
@@ -108,6 +114,7 @@ module.exports = {
   transaction,
   transactionUpdate: transaction.partial(),
   transactionQuery,
+  memberQuery,
   budget: z.object({
     categoryId: objectId('a category'),
     limit: wholeTarget,

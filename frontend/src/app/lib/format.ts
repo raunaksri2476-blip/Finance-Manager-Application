@@ -94,6 +94,10 @@ export const timeAgo = (iso: string) => {
   return days < 30 ? `${days} ${days === 1 ? 'day' : 'days'} ago` : formatDay(iso.slice(0, 10));
 };
 
+/** A moment on the reader's own clock: "27 Dec 2026, 11:09 pm". */
+export const formatMoment = (iso: string) =>
+  new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true });
+
 /** Reads what a person types into an amount field: "1,250.50" -> 1250.5. */
 export const parseAmount = (text: string): number | null => {
   const clean = text.replace(/[,\s]/g, '');

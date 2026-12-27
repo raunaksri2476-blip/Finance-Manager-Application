@@ -1,3 +1,4 @@
+const { isAdmin } = require('../config/env');
 const { isEmailConfigured } = require('../services/emailService');
 const { round2, percent } = require('./money');
 const { toDay, daysBetween } = require('./dates');
@@ -16,7 +17,17 @@ const user = (u) => ({
   emailVerified: Boolean(u.emailVerified),
   canVerifyEmail: isEmailConfigured() && !u.emailVerified,
   mfaEnabled: Boolean(u.mfaEnabled),
+  isAdmin: isAdmin(id(u)),
   createdAt: u.createdAt,
+});
+
+/** What the admin page shows about a person. Nothing about their money, phone or security settings. */
+const member = (u) => ({
+  id: id(u),
+  name: u.name,
+  email: u.email,
+  joinedAt: u.createdAt,
+  lastLoginAt: u.lastLoginAt || null,
 });
 
 const account = (a, stats) => ({
@@ -98,4 +109,4 @@ const notification = (n) => ({
   id: id(n), title: n.title, message: n.message, type: n.type, link: n.link, isRead: n.isRead, createdAt: n.createdAt,
 });
 
-module.exports = { user, account, category, transaction, budget, goal, notification };
+module.exports = { user, member, account, category, transaction, budget, goal, notification };

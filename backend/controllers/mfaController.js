@@ -7,6 +7,7 @@ const { decrypt, encrypt, sha256 } = require('../utils/crypto');
 const { endAllSessions, startSession } = require('../utils/session');
 const { matchStep, newSecret, setupLink, toBase32 } = require('../utils/totp');
 const { requirePassword } = require('../services/requirePassword');
+const signIn = require('../services/signIn');
 const serialize = require('../utils/serialize');
 
 const RECOVERY_CODES = 10;
@@ -36,7 +37,7 @@ const useCode = async (user, code) => {
 /** The second step of signing in. */
 const finishLogin = async (req, res) => {
   await useCode(req.user, req.data.code);
-  await startSession(req, res, req.user);
+  await signIn(req, res, req.user);
   res.json({ user: serialize.user(req.user) });
 };
 

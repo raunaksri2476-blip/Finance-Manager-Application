@@ -13,6 +13,8 @@ const userSchema = new mongoose.Schema(
     dateFormat: { type: String, default: 'DD/MM/YYYY' },
     // Raising this number signs the user out of every device.
     tokenVersion: { type: Number, default: 0 },
+    // Set when somebody signs up or logs in. Empty for accounts that have not logged in since this was added.
+    lastLoginAt: { type: Date, default: null },
     emailVerified: { type: Boolean, default: false },
     emailTokenHash: { type: String, default: null, select: false },
     emailTokenExpires: { type: Date, default: null, select: false },

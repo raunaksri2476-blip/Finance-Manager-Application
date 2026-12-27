@@ -2,9 +2,10 @@ import React, { memo, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Ellipsis, LogOut, Plus } from 'lucide-react';
 import { openForm } from '../lib/overlays';
+import { useUser } from '../lib/queries';
 import { logOut } from '../lib/session';
 import { Dialog } from '../ui';
-import { NAV } from './routes';
+import { ADMIN, NAV } from './routes';
 
 const pick = (...paths: string[]) => paths.map((p) => NAV.find((n) => n.path === p)!);
 const LEFT = pick('/dashboard', '/transactions');
@@ -16,6 +17,7 @@ const TAB = 'app-press flex h-full flex-1 flex-col items-center justify-center g
 export const MobileNav: React.FC = memo(() => {
   const { pathname } = useLocation();
   const navigate = useNavigate();
+  const inMore = useUser().isAdmin ? [...MORE, ADMIN] : MORE;
   const [more, setMore] = useState(false);
 
   const tab = ({ path, label, icon: Icon }: (typeof NAV)[number]) => (
@@ -49,7 +51,7 @@ export const MobileNav: React.FC = memo(() => {
             type="button"
             onClick={() => setMore(true)}
             aria-haspopup="dialog"
-            className={`${TAB} ${MORE.some((m) => m.path === pathname) ? 'text-iris-soft' : 'text-low'}`}
+            className={`${TAB} ${inMore.some((m) => m.path === pathname) ? 'text-iris-soft' : 'text-low'}`}
           >
             <Ellipsis className="h-5 w-5" strokeWidth={1.8} />
             More
@@ -58,7 +60,7 @@ export const MobileNav: React.FC = memo(() => {
       </nav>
       <Dialog open={more} onClose={() => setMore(false)} title="More">
         <div className="grid grid-cols-2 gap-2.5">
-          {MORE.map(({ path, label, icon: Icon }) => (
+          {inMore.map(({ path, label, icon: Icon }) => (
             <button key={path} type="button" onClick={() => go(path)} className="app-press flex h-[76px] flex-col justify-between rounded-2xl border border-line bg-white/[0.03] p-3.5 text-left text-[14px] font-medium">
               <Icon className="h-[19px] w-[19px] text-iris-soft" strokeWidth={1.8} />
               {label}

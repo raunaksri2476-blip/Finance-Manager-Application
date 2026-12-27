@@ -1,5 +1,6 @@
 import React from 'react';
-import { ArrowLeftRight, ChartNoAxesColumn, LayoutDashboard, ChartPie, Settings, Target, Wallet } from 'lucide-react';
+import { ArrowLeftRight, ChartNoAxesColumn, LayoutDashboard, ChartPie, Settings, Target, Users, Wallet } from 'lucide-react';
+import { useUser } from '../lib/queries';
 
 type Loader = () => Promise<{ default: React.ComponentType }>;
 
@@ -20,6 +21,13 @@ export const NAV: NavItem[] = [
   { path: '/reports', label: 'Reports', icon: ChartNoAxesColumn, load: () => import('../pages/ReportsPage') },
   { path: '/settings', label: 'Settings', icon: Settings, load: () => import('../pages/SettingsPage') }
 ];
+
+/** Listed only for the site's owner. The server refuses its data to everyone else. */
+export const ADMIN: NavItem = { path: '/admin', label: 'Users', icon: Users, load: () => import('../pages/AdminPage') };
+const WITH_ADMIN = [...NAV, ADMIN];
+
+/** The screens this person can open. */
+export const useNav = () => (useUser().isAdmin ? WITH_ADMIN : NAV);
 
 /** Fetches the code of every screen once the browser has nothing better to do. */
 export const prefetchScreens = () => {

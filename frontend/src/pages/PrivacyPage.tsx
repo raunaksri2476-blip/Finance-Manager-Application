@@ -63,7 +63,9 @@ export const PrivacyPage: React.FC = () => {
               Application data is stored in a MongoDB database, and every request is limited to the
               records that belong to your signed-in account. Passwords are stored only as salted
               hashes, and your session is kept in a cookie that page scripts cannot read. Private
-              application routes require authentication and are separated from public pages.
+              application routes require authentication and are separated from public pages. The
+              operator of VYNQRO can see a list of users with their name, email address, joining date
+              and last login time. That list does not include financial records.
             </p>
           </section>
 

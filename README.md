@@ -48,6 +48,7 @@ cd frontend && npm run build  # type check and production build
 | `MONGODB_URI` | Required. An existing MongoDB replica set works too. |
 | `DATA_ENCRYPTION_KEY` | Recommended, at least 32 random characters. Encrypts the keys of two-step login. Without it the API uses a random key that it keeps in the database. Never change it once it is set. |
 | `RESEND_API_KEY`, `EMAIL_FROM` | Optional. Needed for password reset, email confirmation and security notices. |
+| `ADMIN_USER_IDS` | Optional. Who may open the Users page: the `_id` of each admin from the `users` collection, comma separated. Without it nobody can. |
 | `APP_URL` | Optional. The public address, if you use your own domain. |
 
 Preview releases use the separate database `vynqro_preview`, so tests never touch real data. Without a database the landing page works and sign-in says that the service is not available.
@@ -65,6 +66,7 @@ Preview releases use the separate database `vynqro_preview`, so tests never touc
 | Sessions | A random token in an `httpOnly`, `Secure`, `SameSite=Strict`, `__Host-` cookie; the database holds only its hash. Tokens are replaced every 15 minutes, and a replaced token that turns up again ends the session. A session ends after a day without use, after a week, at log out, and when the password, email or two-step login changes. |
 | Login | bcrypt (cost 12), no common passwords, optional authenticator codes with recovery codes. 10 tries per address and 50 per account and hour, counted in the database for all server instances, with the same answer for unknown emails. |
 | Data of other users | Every query names its owner. `utils/tenant.js` makes a query without one fail. |
+| Users page | Only for the ids in `ADMIN_USER_IDS`, checked by the server on every request. Others get the answer for an address that does not exist. It shows names, emails, joining dates and last logins, never finances. |
 | Requests | JSON only, checked by a schema that drops unknown fields; no MongoDB operators; changes need this site's `Origin`. |
 | Money | Balances change in one database transaction. Repeated submissions carry an `Idempotency-Key` and are saved once. |
 | Previews | Use the database `vynqro_preview`, never the real one. |

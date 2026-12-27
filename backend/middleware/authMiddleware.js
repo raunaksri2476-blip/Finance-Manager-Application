@@ -1,4 +1,5 @@
 const User = require('../models/User');
+const { isAdmin } = require('../config/env');
 const { AppError, asyncHandler } = require('../utils/http');
 const { readSession } = require('../utils/session');
 
@@ -21,4 +22,7 @@ const awaitingCode = asyncHandler(async (req, res, next) => {
   next();
 });
 
-module.exports = { protect, awaitingCode };
+/** After `protect`. Everyone else gets the answer for an address that does not exist. */
+const adminOnly = (req, res, next) => next(isAdmin(req.user._id) ? undefined : new AppError(404, 'This address does not exist.'));
+
+module.exports = { adminOnly, protect, awaitingCode };

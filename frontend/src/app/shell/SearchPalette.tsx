@@ -8,7 +8,7 @@ import { useTransactionSearch } from '../lib/queries';
 import { useDebounced } from '../lib/useDebounced';
 import { Dialog } from '../ui';
 import { CategoryIcon } from '../ui/CategoryIcon';
-import { NAV } from './routes';
+import { useNav } from './routes';
 
 interface Entry {
   key: string;
@@ -30,6 +30,7 @@ const tile = 'grid h-7 w-7 place-items-center rounded-lg bg-white/[0.05] text-mi
 const PaletteBody: React.FC = () => {
   const navigate = useNavigate();
   const money = useMoney();
+  const nav = useNav();
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
   const list = useRef<HTMLDivElement>(null);
@@ -44,7 +45,7 @@ const PaletteBody: React.FC = () => {
       navigate(path);
     };
     return [
-      ...NAV.filter((n) => matches(n.label)).map((n) => ({
+      ...nav.filter((n) => matches(n.label)).map((n) => ({
         key: n.path, group: 'Go to', label: n.label, run: go(n.path),
         icon: <span className={tile}><n.icon className="h-4 w-4" strokeWidth={1.8} /></span>
       })),
@@ -59,7 +60,7 @@ const PaletteBody: React.FC = () => {
         icon: <CategoryIcon icon={t.category?.icon} color={t.category?.color} size="sm" />
       }))
     ];
-  }, [text, data, navigate, money]);
+  }, [text, data, navigate, money, nav]);
   const at = Math.min(active, entries.length - 1);
 
   useEffect(() => {

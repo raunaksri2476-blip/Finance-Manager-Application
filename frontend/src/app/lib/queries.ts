@@ -14,6 +14,7 @@ import type {
   Category,
   Dashboard,
   Goal,
+  MemberPage,
   Notification,
   PeriodReport,
   SpendingPlan,
@@ -148,6 +149,16 @@ export const useSpendingPlan = (months: number) =>
     queryKey: ['reports', 'plan', months],
     queryFn: ({ signal }) => api.get<SpendingPlan>(`/reports/spending-plan?months=${months}`, signal),
     placeholderData: keepPreviousData
+  });
+
+export const useMembers = (filters: { search: string; sort: string }) =>
+  useInfiniteQuery({
+    queryKey: ['admin', 'members', filters],
+    queryFn: ({ pageParam, signal }) => api.get<MemberPage>(`/admin/users?${toQueryString({ ...filters, page: pageParam })}`, signal),
+    initialPageParam: 1,
+    getNextPageParam: (last) => (last.hasMore ? last.page + 1 : undefined),
+    placeholderData: keepPreviousData,
+    staleTime: 0 // opening the page always shows the newest sign-ups
   });
 
 /* ----------------------------------------------------------------- writes */

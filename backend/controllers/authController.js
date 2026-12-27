@@ -17,6 +17,7 @@ const { AppError } = require('../utils/http');
 const { randomToken, sha256 } = require('../utils/crypto');
 const refuseGuessable = require('../utils/passwordPolicy');
 const { requirePassword } = require('../services/requirePassword');
+const signIn = require('../services/signIn');
 const { startSession, endSession, endAllSessions } = require('../utils/session');
 const serialize = require('../utils/serialize');
 
@@ -54,7 +55,7 @@ const registerUser = async (req, res) => {
   });
 
   if (isEmailConfigured()) sendVerificationLink(user, getAppUrl(req));
-  await startSession(req, res, user);
+  await signIn(req, res, user);
   res.status(201).json({ user: serialize.user(user) });
 };
 
@@ -71,7 +72,7 @@ const loginUser = async (req, res) => {
     res.json({ needsCode: true });
     return;
   }
-  await startSession(req, res, user);
+  await signIn(req, res, user);
   res.json({ user: serialize.user(user) });
 };
 
