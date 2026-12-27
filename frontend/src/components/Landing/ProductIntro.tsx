@@ -33,7 +33,7 @@ export const ProductIntro: React.FC = () => {
     <section
       ref={ref}
       id="product"
-      className="relative z-20 vq-light rounded-t-[32px] sm:rounded-t-[48px] -mt-px shadow-[0_-24px_48px_-24px_rgba(0,0,0,0.6)] scroll-mt-20"
+      className="relative z-20 vq-light rounded-t-[32px] sm:rounded-t-[48px] -mt-10 sm:-mt-12 shadow-[0_-24px_48px_-24px_rgba(0,0,0,0.6)] scroll-mt-20"
       aria-labelledby="vq-product-title"
     >
       {/* soft lavender wash */}

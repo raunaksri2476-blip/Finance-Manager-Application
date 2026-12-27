@@ -311,8 +311,8 @@ export const FinancialStory: React.FC = () => {
   return (
     <section id="story" className="relative scroll-mt-20" aria-label="The financial story">
       <StorySphere />
-      {/* Mobile & tablet */}
-      <div className="lg:hidden pt-4 pb-24 sm:pb-32 px-4 sm:px-6">
+      {/* Mobile, tablet and short desktop screens */}
+      <div className="lg:[@media(min-height:740px)]:hidden pt-4 pb-24 sm:pb-32 px-4 sm:px-6">
         <div className="max-w-3xl mx-auto">
           {header}
           {stacked}
@@ -320,8 +320,8 @@ export const FinancialStory: React.FC = () => {
       </div>
 
       {/* Desktop pinned sequence */}
-      <div ref={ref} className="hidden lg:block relative h-[300vh] px-8">
-        <div className="sticky top-0 h-screen flex flex-col justify-center max-w-6xl mx-auto">
+      <div ref={ref} className="hidden lg:[@media(min-height:740px)]:block relative h-[300vh] px-8">
+        <div className="sticky top-0 h-screen flex flex-col justify-center max-w-6xl mx-auto pt-16">
           {header}
           <div className="mt-14 grid grid-cols-12 gap-12 items-center">
             <div className="col-span-5">

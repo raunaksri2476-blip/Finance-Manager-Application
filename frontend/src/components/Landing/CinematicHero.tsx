@@ -3,11 +3,9 @@ import { Link } from 'react-router-dom';
 import {
   motion,
   useInView,
-  useMotionValueEvent,
   useReducedMotion,
   useScroll,
-  useTransform,
-  type MotionValue
+  useTransform
 } from 'framer-motion';
 import { ArrowRight, LineChart, PieChart, PiggyBank, ShieldCheck, Target, Wallet } from 'lucide-react';
 import { VynqroLogoMark } from '../Layout/Sidebar';
@@ -183,22 +181,18 @@ interface CinematicHeroProps {
 
 export const CinematicHero: React.FC<CinematicHeroProps> = ({ onBookDemo, ready = true, children }) => {
   const reduced = useReducedMotion();
-  const wrapRef = useRef<HTMLDivElement>(null);
   const heroRef = useRef<HTMLElement>(null);
   const inView = useInView(heroRef, { amount: 0.2 });
 
-  // Progress while the next section slides over the pinned hero.
-  const { scrollYProgress: raw } = useScroll({ target: wrapRef, offset: ['start start', 'end end'] });
+  /*
+   * The hero grows to fit its content (headline + the full illustration) and scrolls
+   * away normally; nothing pins it, so no part of it is ever hidden behind the next
+   * chapter. As it leaves the top of the screen its content eases back and fades.
+   */
+  const { scrollYProgress: raw } = useScroll({ target: heroRef, offset: ['start start', 'end start'] });
   const p = useSmoothProgress(raw);
-  const contentScale = useTransform(p, [0, 0.5], [1, 0.93]);
-  const contentOpacity = useTransform(p, [0, 0.45, 0.7], [1, 0.2, 0]);
-  const contentY = useTransform(p, [0, 0.5], [0, -30]);
-  // Once the next chapter covers most of the hero, stop the circuit pulses.
-  const [covered, setCovered] = useState(false);
-  useMotionValueEvent(raw, 'change', (v) => {
-    const next = v > 0.3;
-    setCovered((prev) => (prev === next ? prev : next));
-  });
+  const contentScale = useTransform(p, [0, 1], [1, 0.96]);
+  const contentOpacity = useTransform(p, [0.35, 0.9], [1, 0]);
 
   // Hold the entrance until fonts are ready (max 700 ms) so the headline never reflows mid-reveal.
   const [fontsReady, setFontsReady] = useState(Boolean(reduced));
@@ -221,11 +215,11 @@ export const CinematicHero: React.FC<CinematicHeroProps> = ({ onBookDemo, ready 
   const state = play ? 'visible' : 'hidden';
 
   return (
-    <div ref={wrapRef} className="relative">
+    <div className="relative">
       <section
         ref={heroRef}
         id="home"
-        className="sticky top-0 h-[100svh] min-h-[660px] overflow-hidden bg-[#060709]"
+        className="relative min-h-[100svh] overflow-hidden bg-[#060709]"
         aria-labelledby="vq-hero-title"
       >
         <div className="absolute inset-0 pointer-events-none" aria-hidden="true">
@@ -238,8 +232,8 @@ export const CinematicHero: React.FC<CinematicHeroProps> = ({ onBookDemo, ready 
         <Beam reduced={reduced} play={play} />
 
         <motion.div
-          className="relative z-10 h-full flex flex-col items-center justify-center px-4 sm:px-6 pt-20 pb-4 will-change-transform"
-          style={reduced ? undefined : { scale: contentScale, opacity: contentOpacity, y: contentY }}
+          className="relative z-10 min-h-[100svh] flex flex-col items-center justify-center px-4 sm:px-6 pt-28 sm:pt-32 pb-20 sm:pb-24 will-change-transform"
+          style={reduced ? undefined : { scale: contentScale, opacity: contentOpacity }}
         >
           <div className="max-w-4xl mx-auto text-center flex flex-col items-center">
             <motion.div initial="hidden" animate={state} custom={0.15} variants={reveal}>
