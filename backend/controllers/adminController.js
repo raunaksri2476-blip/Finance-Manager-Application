@@ -10,13 +10,14 @@ const getMembers = async (req, res) => {
   const { search, sort, page } = req.data;
   const pattern = search && new RegExp(search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
   const filter = pattern ? { $or: [{ name: pattern }, { email: pattern }] } : {};
+  const joined = { signupPending: { $ne: true } }; // not people who never confirmed their sign-up
   const recent = { $gte: new Date(Date.now() - WEEK_MS) };
 
   const [members, matching, total, joinedThisWeek, loggedInThisWeek] = await Promise.all([
-    User.find(filter).select('name email createdAt lastLoginAt').sort(SORTS[sort]).skip((page - 1) * PAGE_SIZE).limit(PAGE_SIZE).lean(),
-    User.countDocuments(filter),
-    User.countDocuments(),
-    User.countDocuments({ createdAt: recent }),
+    User.find({ ...filter, ...joined }).select('name email createdAt lastLoginAt').sort(SORTS[sort]).skip((page - 1) * PAGE_SIZE).limit(PAGE_SIZE).lean(),
+    User.countDocuments({ ...filter, ...joined }),
+    User.countDocuments(joined),
+    User.countDocuments({ ...joined, createdAt: recent }),
     User.countDocuments({ lastLoginAt: recent }),
   ]);
   res.json({

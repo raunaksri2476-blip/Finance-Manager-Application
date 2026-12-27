@@ -53,7 +53,9 @@ export const PrivacyPage: React.FC = () => {
             <p>
               Your records are used exclusively to render your personal financial dashboard, compute
               net worth and budget utilisation, track savings goals, and generate personal spending
-              reports. VYNQRO does not sell your personal financial records to third parties.
+              reports. Your email address is also used to send login codes, password resets and
+              security notices through an email delivery service, which receives your address and
+              the message but none of your financial records. VYNQRO does not sell your personal financial records to third parties.
             </p>
           </section>
 

@@ -17,6 +17,7 @@ const { AppError } = require('../utils/http');
 const { randomToken, sha256 } = require('../utils/crypto');
 const refuseGuessable = require('../utils/passwordPolicy');
 const { requirePassword } = require('../services/requirePassword');
+const { askForEmailCode } = require('./emailCodeController');
 const signIn = require('../services/signIn');
 const { startSession, endSession, endAllSessions } = require('../utils/session');
 const serialize = require('../utils/serialize');
@@ -44,17 +45,26 @@ const sendVerificationLink = (user, base) =>
 const registerUser = async (req, res) => {
   const { name, email, password, phone } = req.data;
   refuseGuessable(password, email);
-  if (await User.exists({ email })) throw emailTaken();
+  if (await User.exists({ email, signupPending: { $ne: true } })) throw emailTaken();
 
   const user = await withTransaction(async (session) => {
-    const [created] = await User.create([{ name, email, password, phone }], { session });
+    // A sign-up that was never confirmed must not reserve somebody's address. It holds no data yet.
+    const abandoned = await User.findOneAndDelete({ email, signupPending: true }, { session });
+    if (abandoned) {
+      await Category.deleteMany({ userID: abandoned._id }, { session });
+      await endAllSessions(abandoned._id, session);
+    }
+    const [created] = await User.create([{ name, email, password, phone, signupPending: isEmailConfigured() }], { session });
     await Category.insertMany(DEFAULT_CATEGORIES.map((c) => ({ ...c, userID: created._id })), { session });
     return created;
   }).catch((err) => {
     throw err.code === 11000 ? emailTaken() : err;
   });
 
-  if (isEmailConfigured()) sendVerificationLink(user, getAppUrl(req));
+  if (isEmailConfigured() && (await askForEmailCode(req, res, user))) {
+    res.status(201).json({ needsEmailCode: true });
+    return;
+  }
   await signIn(req, res, user);
   res.status(201).json({ user: serialize.user(user) });
 };
@@ -70,6 +80,11 @@ const loginUser = async (req, res) => {
   if (user.mfaEnabled) {
     await startSession(req, res, user, 'mfa');
     res.json({ needsCode: true });
+    return;
+  }
+  // Only for confirmed addresses and new sign-ups. Older accounts may have a mistyped address, which would lock them out.
+  if (isEmailConfigured() && (user.emailVerified || user.signupPending) && (await askForEmailCode(req, res, user))) {
+    res.json({ needsEmailCode: true });
     return;
   }
   await signIn(req, res, user);
@@ -182,6 +197,7 @@ const resetPassword = async (req, res) => {
   user.password = password;
   user.tokenVersion += 1;
   user.emailVerified = true; // the link arrived at this address
+  user.signupPending = false;
   await user.save();
   await endAllSessions(user._id);
   await clearLogin(req, user.email);

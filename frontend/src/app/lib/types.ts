@@ -10,6 +10,8 @@ export interface User {
   emailVerified: boolean;
   /** False while the site has no email service, or when the address is confirmed. */
   canVerifyEmail: boolean;
+  /** Logging in asks for a code sent by email. */
+  emailCodes: boolean;
   mfaEnabled: boolean;
   /** Shows the admin page. The server checks this again for every request. */
   isAdmin: boolean;

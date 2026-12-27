@@ -16,6 +16,8 @@ const user = (u) => ({
   dateFormat: u.dateFormat,
   emailVerified: Boolean(u.emailVerified),
   canVerifyEmail: isEmailConfigured() && !u.emailVerified,
+  // Logging in asks for a code sent by email.
+  emailCodes: isEmailConfigured() && Boolean(u.emailVerified) && !u.mfaEnabled,
   mfaEnabled: Boolean(u.mfaEnabled),
   isAdmin: isAdmin(id(u)),
   createdAt: u.createdAt,

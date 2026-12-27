@@ -8,7 +8,8 @@ const DAY = 24 * 60 * MINUTE;
 
 const MAX_AGE = 7 * DAY; // sign in again after a week
 const MAX_IDLE = DAY; // or after a day without use
-const MFA_AGE = 5 * MINUTE; // time to type the authenticator code
+// Time to type the code of the second step. Email can take a while to arrive.
+const STAGE_AGE = { mfa: 5 * MINUTE, email: 20 * MINUTE, active: MAX_AGE };
 const ROTATE_AFTER = 15 * MINUTE; // each token is short-lived
 const GRACE = MINUTE; // requests that were already on their way with the old token
 
@@ -33,18 +34,19 @@ const readCookie = (req) => {
 const hasSessionCookie = (req) => Boolean(req.cookies?.[COOKIE_NAME]);
 
 /** Always a new session with a new id: whatever the browser sent before is ended, never continued. */
-const startSession = async (req, res, user, stage = 'active') => {
+const startSession = async (req, res, user, stage = 'active', extra = {}) => {
   await dropSession(req);
   const now = Date.now();
   const token = randomToken();
   const session = await Session.create({
+    ...extra,
     userID: user._id,
     stage,
     version: user.tokenVersion,
     tokenHash: sha256(token),
     rotatedAt: now,
     lastSeenAt: now,
-    expiresAt: now + (stage === 'mfa' ? MFA_AGE : MAX_AGE),
+    expiresAt: now + STAGE_AGE[stage],
   });
   setCookie(res, session._id, token, session.expiresAt);
 };

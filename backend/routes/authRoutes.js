@@ -1,7 +1,8 @@
 const express = require('express');
 const auth = require('../controllers/authController');
 const mfa = require('../controllers/mfaController');
-const { protect, awaitingCode } = require('../middleware/authMiddleware');
+const emailCode = require('../controllers/emailCodeController');
+const { protect, awaitingCode, awaitingEmailCode } = require('../middleware/authMiddleware');
 const validate = require('../middleware/validate');
 const { limit } = require('../services/throttle');
 const { asyncHandler: h } = require('../utils/http');
@@ -13,6 +14,8 @@ const byUser = { by: 'user' };
 router.post('/register', limit('register', 10, 60), validate(schemas.register), h(auth.registerUser));
 router.post('/login', limit('login-address', 30, 15), validate(schemas.login), h(auth.loginUser));
 router.post('/login/code', limit('login-code', 30, 15), awaitingCode, validate(schemas.code), h(mfa.finishLogin));
+router.post('/login/email-code', limit('login-code', 30, 15), awaitingEmailCode, validate(schemas.emailCode), h(emailCode.finishEmailLogin));
+router.post('/login/email-code/send', limit('login-code-send', 10, 15), awaitingEmailCode, h(emailCode.resendEmailCode));
 router.post('/logout', h(auth.logoutUser));
 router.post('/forgot-password', limit('forgot', 5, 15), validate(schemas.forgotPassword), h(auth.forgotPassword));
 router.post('/reset-password', limit('reset', 10, 15), validate(schemas.resetPassword), h(auth.resetPassword));

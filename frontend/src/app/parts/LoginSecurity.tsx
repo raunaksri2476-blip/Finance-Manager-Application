@@ -119,7 +119,12 @@ const TITLES: Record<Step['name'], [string, string]> = {
 };
 
 export const TwoStepSection: React.FC = () => {
-  const { mfaEnabled } = useUser();
+  const { mfaEnabled, emailCodes } = useUser();
+  const explanation = mfaEnabled
+    ? 'Logging in needs your password and a code from your app.'
+    : emailCodes
+      ? 'Logging in needs your password and a code that we email you. An authenticator app is safer still, and works without email.'
+      : 'Protects your account even if somebody learns your password.';
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState<Step>({ name: 'password' });
   const start = (name: 'password' | 'off') => {
@@ -134,11 +139,11 @@ export const TwoStepSection: React.FC = () => {
         <div className="min-w-0 max-w-[460px]">
           <h2 className="vq-display flex items-center gap-2 text-[16px]">
             Two-step login
-            {mfaEnabled && <span className="inline-flex items-center gap-1 text-[12.5px] font-medium text-mint"><ShieldCheck className="h-4 w-4" /> On</span>}
+            {(mfaEnabled || emailCodes) && <span className="inline-flex items-center gap-1 text-[12.5px] font-medium text-mint"><ShieldCheck className="h-4 w-4" /> {mfaEnabled ? 'On' : 'On, by email'}</span>}
           </h2>
-          <p className="mt-1 text-[13.5px] text-mid">{mfaEnabled ? 'Logging in needs your password and a code from your app.' : 'Protects your account even if somebody learns your password.'}</p>
+          <p className="mt-1 text-[13.5px] text-mid">{explanation}</p>
         </div>
-        {mfaEnabled ? <Button onClick={() => start('off')}>Turn off</Button> : <Button variant="primary" onClick={() => start('password')}>Turn on</Button>}
+        {mfaEnabled ? <Button onClick={() => start('off')}>Turn off</Button> : <Button variant="primary" onClick={() => start('password')}>{emailCodes ? 'Use an app' : 'Turn on'}</Button>}
       </Card>
       <Dialog open={open} onClose={close} title={title} description={description} size="sm">
         {step.name === 'password' && <PasswordStep onReady={(s) => setStep({ name: 'scan', ...s })} onCancel={close} />}
@@ -193,6 +198,7 @@ export const EmailSection: React.FC = () => {
             {user.email}
             {user.emailVerified && <span className="ml-2 text-mint">Confirmed</span>}
           </p>
+          {user.canVerifyEmail && <p className="mt-1 text-[13.5px] text-mid">Once it is confirmed, logging in also asks for a code that we send there.</p>}
         </div>
         <div className="flex flex-wrap gap-2.5">
           {user.canVerifyEmail && <Button onClick={() => void send()} disabled={sent}>{sent ? 'Email sent' : 'Confirm email'}</Button>}

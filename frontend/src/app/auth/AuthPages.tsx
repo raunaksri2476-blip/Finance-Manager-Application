@@ -49,8 +49,60 @@ const CodeStep: React.FC<{ onRestart: (message?: string) => void }> = ({ onResta
   );
 };
 
+const RESEND_WAIT = 30;
+
+/** Types the code that was sent to the address, after signing up or logging in. */
+const EmailCodeStep: React.FC<{ email: string; back: string; onRestart: (message?: string) => void }> = ({ email, back, onRestart }) => {
+  const [wait, setWait] = useState(RESEND_WAIT);
+  const form = useForm({ code: '' });
+  useEffect(() => {
+    if (!wait) return undefined;
+    const timer = window.setTimeout(() => setWait(wait - 1), 1000);
+    return () => window.clearTimeout(timer);
+  }, [wait]);
+  const restartIfExpired = (err: unknown) => {
+    if (!(err instanceof ApiError) || err.status !== 401) return false;
+    onRestart(err.message);
+    return true;
+  };
+  const submit = form.submit(
+    (v) => ({ code: !/^\d{3}\s?\d{3}$/.test(v.code.trim()) && 'Enter the 6 digits from the email.' }),
+    async (v) => {
+      try {
+        enterSession((await api.post<{ user: User }>('/auth/login/email-code', { code: v.code })).user);
+      } catch (err) {
+        if (!restartIfExpired(err)) throw err;
+      }
+    }
+  );
+  const resend = async () => {
+    setWait(RESEND_WAIT);
+    try {
+      await api.post('/auth/login/email-code/send');
+      form.setValues({ code: '' });
+      toast.success('New code sent');
+    } catch (err) {
+      if (!restartIfExpired(err)) toast.error(err);
+    }
+  };
+  return (
+    <>
+      <AuthHeading title="Check your email">
+        We sent a 6-digit code to <span className="break-all font-medium text-hi">{email}</span>. It works for 10 minutes. If you can’t find it, look in your spam folder.
+      </AuthHeading>
+      <form onSubmit={submit} noValidate className="space-y-4">
+        <TextField label="Code" autoComplete="one-time-code" autoFocus inputMode="numeric" maxLength={7} value={form.values.code} onChange={form.set('code')} error={form.errors.code} />
+        <FormError>{form.formError}</FormError>
+        <Button type="submit" variant="primary" busy={form.busy} className="w-full">Continue</Button>
+        <Button variant="ghost" onClick={() => void resend()} disabled={wait > 0} className="w-full">{wait ? `Send a new code in ${wait}s` : 'Send a new code'}</Button>
+      </form>
+      <Foot><button type="button" onClick={() => onRestart()} className="rounded font-medium text-iris-soft transition-colors hover:text-hi">{back}</button></Foot>
+    </>
+  );
+};
+
 export const LoginPage: React.FC = () => {
-  const [needsCode, setNeedsCode] = useState(false);
+  const [step, setStep] = useState<'password' | 'app' | 'email'>('password');
   const [notice, setNotice] = useState('');
   const form = useForm({ email: '', password: '' });
   const { values, set, errors } = form;
@@ -59,17 +111,20 @@ export const LoginPage: React.FC = () => {
     (v) => ({ email: badEmail(v.email), password: !v.password && 'Enter your password.' }),
     async (v) => {
       setNotice('');
-      const { user } = await api.post<{ user?: User; needsCode?: boolean }>('/auth/login', { ...v, email: v.email.trim() });
+      const { user, needsEmailCode } = await api.post<{ user?: User; needsCode?: boolean; needsEmailCode?: boolean }>('/auth/login', { ...v, email: v.email.trim() });
       if (user) enterSession(user);
       else {
         form.setValues((x) => ({ ...x, password: '' }));
-        setNeedsCode(true);
+        setStep(needsEmailCode ? 'email' : 'app');
       }
     }
   );
-  if (needsCode) {
-    return <CodeStep onRestart={(message = '') => { setNotice(message); setNeedsCode(false); }} />;
-  }
+  const restart = (message = '') => {
+    setNotice(message);
+    setStep('password');
+  };
+  if (step === 'app') return <CodeStep onRestart={restart} />;
+  if (step === 'email') return <EmailCodeStep email={values.email.trim()} back="Back to log in" onRestart={restart} />;
   return (
     <>
       <AuthHeading title="Welcome back">Log in to see where your money stands.</AuthHeading>
@@ -86,12 +141,22 @@ export const LoginPage: React.FC = () => {
 };
 
 export const RegisterPage: React.FC = () => {
+  const [needsCode, setNeedsCode] = useState(false);
+  const [notice, setNotice] = useState('');
   const form = useForm({ name: '', email: '', password: '' });
   const { values, set, errors } = form;
   const submit = form.submit(
     (v) => ({ name: !v.name.trim() && 'Enter your name.', email: badEmail(v.email), password: checkPassword(v.password) }),
-    async (v) => enterSession((await api.post<{ user: User }>('/auth/register', { ...v, name: v.name.trim(), email: v.email.trim() })).user)
+    async (v) => {
+      setNotice('');
+      const { user } = await api.post<{ user?: User; needsEmailCode?: boolean }>('/auth/register', { ...v, name: v.name.trim(), email: v.email.trim() });
+      if (user) enterSession(user);
+      else setNeedsCode(true);
+    }
   );
+  if (needsCode) {
+    return <EmailCodeStep email={values.email.trim()} back="Use another email" onRestart={(message = '') => { setNotice(message); setNeedsCode(false); }} />;
+  }
   return (
     <>
       <AuthHeading title="Create your account">Your accounts, spending and goals in one calm place.</AuthHeading>
@@ -99,7 +164,7 @@ export const RegisterPage: React.FC = () => {
         <TextField label="Name" autoComplete="name" maxLength={60} value={values.name} onChange={set('name')} error={errors.name} />
         <TextField label="Email" type="email" autoComplete="email" inputMode="email" value={values.email} onChange={set('email')} error={errors.email} />
         <PasswordField label="Password" autoComplete="new-password" value={values.password} onChange={set('password')} error={errors.password} hint={PASSWORD_HINT} />
-        <FormError>{form.formError}</FormError>
+        <FormError>{form.formError || notice}</FormError>
         <Button type="submit" variant="primary" busy={form.busy} className="w-full">Create account</Button>
         <p className="text-center text-[12.5px] leading-relaxed text-low">By continuing you agree to the <AuthLink to="/terms">terms</AuthLink> and <AuthLink to="/privacy">privacy policy</AuthLink>.</p>
       </form>

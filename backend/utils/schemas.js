@@ -37,6 +37,8 @@ const password = z.string({ error: 'Password is required.' }).min(1, 'Password i
 // Six digits from the authenticator app, or one of the recovery codes.
 const code = z.string({ error: 'Enter the code.' }).trim().toLowerCase().max(40).transform((v) => v.replace(/[\s-]/g, ''))
   .pipe(z.string().regex(/^(\d{6}|[a-z2-7]{16})$/, 'Enter the 6 digits from your app, or a recovery code.'));
+const emailCode = z.string({ error: 'Enter the code.' }).trim().max(20).transform((v) => v.replace(/[\s-]/g, ''))
+  .pipe(z.string().regex(/^\d{6}$/, 'Enter the 6 digits from the email.'));
 const linkToken = z.string({ error: 'This link is not valid.' }).regex(/^[a-f\d]{64}$/, 'This link is not valid.');
 
 const account = z.object({
@@ -100,6 +102,7 @@ module.exports = {
   changeEmail: z.object({ email, password }),
   verifyEmail: z.object({ token: linkToken }),
   code: z.object({ code }),
+  emailCode: z.object({ code: emailCode }),
   disableMfa: z.object({ password, code }),
   account,
   // `previousBalance` is what the person saw, so a newer balance is never overwritten unseen.

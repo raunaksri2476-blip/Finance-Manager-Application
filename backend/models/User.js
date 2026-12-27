@@ -15,6 +15,8 @@ const userSchema = new mongoose.Schema(
     tokenVersion: { type: Number, default: 0 },
     // Set when somebody signs up or logs in. Empty for accounts that have not logged in since this was added.
     lastLoginAt: { type: Date, default: null },
+    // Signed up, but never got in: the code sent to the address is still missing. Signing up again replaces it.
+    signupPending: { type: Boolean, default: false },
     emailVerified: { type: Boolean, default: false },
     emailTokenHash: { type: String, default: null, select: false },
     emailTokenExpires: { type: Date, default: null, select: false },
