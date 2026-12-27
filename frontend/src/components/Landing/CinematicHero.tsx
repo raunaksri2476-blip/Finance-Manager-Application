@@ -1,5 +1,4 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
 import {
   motion,
   useInView,
@@ -274,19 +273,13 @@ export const CinematicHero: React.FC<CinematicHeroProps> = ({ onBookDemo, ready 
               variants={reveal}
               className="mt-8 flex flex-col sm:flex-row items-center gap-3 w-full sm:w-auto"
             >
-              <Link
-                to="/signup"
-                className="vq-press vq-btn-primary group w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full text-[14px] font-medium"
-              >
-                Get started free
-                <ArrowRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-0.5" />
-              </Link>
               <button
                 type="button"
                 onClick={onBookDemo}
-                className="vq-press w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full text-[14px] font-medium text-[#E5E7EB] border border-white/[0.1] bg-white/[0.03] hover:bg-white/[0.07] hover:text-white"
+                className="vq-press vq-btn-primary group w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full text-[14px] font-medium"
               >
                 Book a Demo
+                <ArrowRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-0.5" />
               </button>
             </motion.div>
           </div>

@@ -84,11 +84,6 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({ onNavigate, onBook
                 </Link>
               </li>
               <li>
-                <Link to="/signup" className={linkCls}>
-                  Get Started
-                </Link>
-              </li>
-              <li>
                 <Link to="/privacy" className={linkCls}>
                   Privacy Policy
                 </Link>

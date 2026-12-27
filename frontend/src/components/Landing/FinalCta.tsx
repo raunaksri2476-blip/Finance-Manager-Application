@@ -1,5 +1,4 @@
 import React, { useRef } from 'react';
-import { Link } from 'react-router-dom';
 import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
 import { Reveal, RevealHeading } from './primitives';
@@ -47,7 +46,7 @@ export const FinalCta: React.FC<{ onBookDemo: () => void }> = ({ onBookDemo }) =
         <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/20 to-transparent" aria-hidden="true" />
 
         <div className="relative px-6 sm:px-12 pt-20 sm:pt-28 pb-40 sm:pb-56 text-center flex flex-col items-center">
-          <Reveal className="text-[12px] uppercase tracking-[0.22em] text-[#A8A3C9]">Get started</Reveal>
+          <Reveal className="text-[12px] uppercase tracking-[0.22em] text-[#A8A3C9]">See it in action</Reveal>
           <RevealHeading
             id="vq-cta-title"
             text={'Begin with *clarity*.\nGrow with confidence.'}
@@ -57,19 +56,13 @@ export const FinalCta: React.FC<{ onBookDemo: () => void }> = ({ onBookDemo }) =
             Join VYNQRO today and build a clearer picture of your personal wealth. Free for personal use.
           </Reveal>
           <Reveal delay={0.35} className="mt-10 flex flex-col sm:flex-row items-center gap-3 w-full sm:w-auto">
-            <Link
-              to="/signup"
-              className="vq-press vq-btn-primary group w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-full text-[14.5px] font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-[#CBC7E8] focus-visible:ring-offset-2 focus-visible:ring-offset-[#08080D]"
-            >
-              Create your free account
-              <ArrowRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" />
-            </Link>
             <button
               type="button"
               onClick={onBookDemo}
-              className="vq-press w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-full bg-white/[0.06] border border-white/[0.12] text-[#E5E7EB] text-[14.5px] font-medium hover:text-white hover:bg-white/[0.1] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8B85B8]"
+              className="vq-press vq-btn-primary group w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-full text-[14.5px] font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-[#CBC7E8] focus-visible:ring-offset-2 focus-visible:ring-offset-[#08080D]"
             >
               Book a Demo
+              <ArrowRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" />
             </button>
           </Reveal>
         </div>

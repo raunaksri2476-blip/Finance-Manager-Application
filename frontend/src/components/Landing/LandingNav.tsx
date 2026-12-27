@@ -116,26 +116,20 @@ export const LandingNav: React.FC<LandingNavProps> = ({ onNavigate, onBookDemo }
         </nav>
 
         <div className="hidden lg:flex items-center gap-2">
-          <button
-            type="button"
-            onClick={onBookDemo}
-            className="px-3.5 py-2 rounded-lg text-[13px] text-[#B4B9C4] hover:text-white transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8B85B8]/70"
-          >
-            Book a Demo
-          </button>
           <Link
             to="/login"
             className="px-3.5 py-2 rounded-lg text-[13px] text-[#B4B9C4] hover:text-white transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8B85B8]/70"
           >
             Login
           </Link>
-          <Link
-            to="/signup"
+          <button
+            type="button"
+            onClick={onBookDemo}
             className="vq-press vq-btn-primary group inline-flex items-center gap-1.5 pl-4 pr-3 py-2 rounded-full text-[13px] font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-[#CBC7E8]"
           >
-            Get Started
+            Book a Demo
             <ArrowUpRight className="w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-          </Link>
+          </button>
         </div>
 
         <button
@@ -185,16 +179,6 @@ export const LandingNav: React.FC<LandingNavProps> = ({ onNavigate, onBookDemo }
                   {item.label}
                 </motion.button>
               ))}
-              <button
-                type="button"
-                onClick={() => {
-                  setOpen(false);
-                  onBookDemo();
-                }}
-                className="text-left px-4 py-3 rounded-xl text-[15px] text-[#D1D5DB] hover:bg-white/[0.05] hover:text-white"
-              >
-                Book a Demo
-              </button>
             </nav>
             <div className="grid grid-cols-2 gap-2 p-2 pt-3 mt-1 border-t border-white/[0.06]">
               <Link
@@ -203,12 +187,16 @@ export const LandingNav: React.FC<LandingNavProps> = ({ onNavigate, onBookDemo }
               >
                 Login
               </Link>
-              <Link
-                to="/signup"
+              <button
+                type="button"
+                onClick={() => {
+                  setOpen(false);
+                  onBookDemo();
+                }}
                 className="text-center py-3 rounded-xl vq-btn-primary text-[14px] font-medium"
               >
-                Get Started
-              </Link>
+                Book a Demo
+              </button>
             </div>
           </motion.div>
         )}

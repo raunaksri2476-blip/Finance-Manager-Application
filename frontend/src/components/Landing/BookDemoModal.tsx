@@ -139,13 +139,13 @@ export const BookDemoModal: React.FC<BookDemoModalProps> = ({ isOpen, onClose })
                   </div>
                   <p className="text-[11.5px] text-amber-200/80 leading-relaxed pl-6">
                     Demo booking submission is not configured yet, so your request was not saved.
-                    You can create an account directly via{' '}
+                    You can{' '}
                     <Link
                       to="/signup"
                       onClick={onClose}
                       className="underline text-[#F4F5F7] hover:text-white"
                     >
-                      Get Started
+                      create an account
                     </Link>{' '}
                     or reach us at{' '}
                     <a

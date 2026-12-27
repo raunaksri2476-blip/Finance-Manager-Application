@@ -77,7 +77,7 @@ export const LandingPage: React.FC = () => {
           <SecuritySection />
         </SectionPanel>
 
-        <SectionPanel tone="dark" ariaLabel="Questions and get started">
+        <SectionPanel tone="dark" ariaLabel="Questions and book a demo">
           <FaqSection onBookDemo={openDemo} />
           <FinalCta onBookDemo={openDemo} />
           <LandingFooter onNavigate={scrollToSection} onBookDemo={openDemo} />
