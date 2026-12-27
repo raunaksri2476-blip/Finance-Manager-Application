@@ -1,9 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { X, Calendar, AlertCircle, ArrowRight } from 'lucide-react';
+import { X, Calendar, AlertCircle, ArrowRight, Check } from 'lucide-react';
 import { VynqroLogoMark } from '../Brand/Logo';
-import { SUPPORT_EMAIL } from '../../config/contact';
+import { api, newSubmission } from '../../app/lib/api';
+import { localToday } from '../../app/lib/format';
 
 interface BookDemoModalProps {
   isOpen: boolean;
@@ -22,12 +22,16 @@ export const BookDemoModal: React.FC<BookDemoModalProps> = ({ isOpen, onClose })
   const [preferredDate, setPreferredDate] = useState('');
   const [message, setMessage] = useState('');
   const [validationError, setValidationError] = useState<string | null>(null);
-  const [unavailableNotice, setUnavailableNotice] = useState(false);
+  const [sending, setSending] = useState(false);
+  /** The address of the saved request, once the server has confirmed it. */
+  const [sentTo, setSentTo] = useState<string | null>(null);
+  const submission = useRef('');
+  const doneRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (!isOpen) return;
     setValidationError(null);
-    setUnavailableNotice(false);
+    setSentTo(null);
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
@@ -41,8 +45,13 @@ export const BookDemoModal: React.FC<BookDemoModalProps> = ({ isOpen, onClose })
     };
   }, [isOpen, onClose]);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  useEffect(() => {
+    if (sentTo) doneRef.current?.focus();
+  }, [sentTo]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (sending) return;
     setValidationError(null);
 
     if (!fullName.trim()) {
@@ -55,9 +64,23 @@ export const BookDemoModal: React.FC<BookDemoModalProps> = ({ isOpen, onClose })
       return;
     }
 
-    // Submission infrastructure is not yet connected to a live demo-requests
-    // database/endpoint. Be transparent rather than faking a successful request.
-    setUnavailableNotice(true);
+    // Kept until the server answers, so a second try after a lost connection is saved once.
+    submission.current ||= newSubmission();
+    setSending(true);
+    try {
+      await api.post('/demo-requests', { name: fullName, email: emailTrimmed, company, preferredDate, message }, submission.current);
+      submission.current = '';
+      setFullName('');
+      setEmail('');
+      setCompany('');
+      setPreferredDate('');
+      setMessage('');
+      setSentTo(emailTrimmed);
+    } catch (err) {
+      setValidationError((err as Error).message);
+    } finally {
+      setSending(false);
+    }
   };
 
   return (
@@ -117,7 +140,26 @@ export const BookDemoModal: React.FC<BookDemoModalProps> = ({ isOpen, onClose })
             </div>
 
             {/* Form Body */}
-            <form onSubmit={handleSubmit} noValidate className="p-6 space-y-4">
+            {sentTo ? (
+              <div className="px-6 py-10 text-center" role="status">
+                <div className="mx-auto w-11 h-11 rounded-full bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center">
+                  <Check className="w-5 h-5 text-[#34D399]" />
+                </div>
+                <h3 className="mt-4 text-[16px] font-medium text-[#F4F5F7]">Your request is in</h3>
+                <p className="mt-2 text-[13px] leading-relaxed text-[#8E95A2]">
+                  We will write to <span className="text-[#F4F5F7] break-all">{sentTo}</span> to arrange your demo.
+                </p>
+                <button
+                  ref={doneRef}
+                  type="button"
+                  onClick={onClose}
+                  className="mt-6 px-5 py-2.5 rounded-xl bg-[#7870B5] hover:bg-[#867EC4] border border-[#A29BDA]/40 text-white text-xs font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#A29BDA]"
+                >
+                  Done
+                </button>
+              </div>
+            ) : (
+            <form onSubmit={(e) => void handleSubmit(e)} noValidate className="p-6 space-y-4">
               {validationError && (
                 <div
                   role="alert"
@@ -125,45 +167,6 @@ export const BookDemoModal: React.FC<BookDemoModalProps> = ({ isOpen, onClose })
                 >
                   <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
                   <span>{validationError}</span>
-                </div>
-              )}
-
-              {unavailableNotice && (
-                <div
-                  role="status"
-                  aria-live="polite"
-                  className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/25 text-xs text-amber-200 space-y-1.5"
-                >
-                  <div className="flex items-center gap-2 font-medium text-amber-100">
-                    <AlertCircle className="w-4 h-4 text-amber-400 flex-shrink-0" />
-                    <span>Demo requests are not available yet</span>
-                  </div>
-                  <p className="text-[11.5px] text-amber-200/80 leading-relaxed pl-6">
-                    Demo booking submission is not configured yet, so your request was not saved.
-                    You can{' '}
-                    <Link
-                      to="/signup"
-                      onClick={onClose}
-                      className="underline text-[#F4F5F7] hover:text-white"
-                    >
-                      create an account
-                    </Link>
-                    {SUPPORT_EMAIL ? (
-                      <>
-                        {' '}
-                        or reach us at{' '}
-                        <a
-                          href={`mailto:${SUPPORT_EMAIL}`}
-                          className="underline text-[#F4F5F7] hover:text-white"
-                        >
-                          {SUPPORT_EMAIL}
-                        </a>
-                      </>
-                    ) : (
-                      ' to try VYNQRO now'
-                    )}
-                    .
-                  </p>
                 </div>
               )}
 
@@ -177,6 +180,7 @@ export const BookDemoModal: React.FC<BookDemoModalProps> = ({ isOpen, onClose })
                 <input
                   ref={nameInputRef}
                   id="demo-full-name"
+                  maxLength={80}
                   type="text"
                   required
                   value={fullName}
@@ -195,6 +199,7 @@ export const BookDemoModal: React.FC<BookDemoModalProps> = ({ isOpen, onClose })
                 </label>
                 <input
                   id="demo-email"
+                  maxLength={254}
                   type="email"
                   required
                   value={email}
@@ -215,6 +220,7 @@ export const BookDemoModal: React.FC<BookDemoModalProps> = ({ isOpen, onClose })
                   </label>
                   <input
                     id="demo-company"
+                  maxLength={120}
                     type="text"
                     value={company}
                     onChange={(e) => setCompany(e.target.value)}
@@ -234,6 +240,7 @@ export const BookDemoModal: React.FC<BookDemoModalProps> = ({ isOpen, onClose })
                   <div className="relative">
                     <input
                       id="demo-date"
+                      min={localToday()}
                       type="date"
                       value={preferredDate}
                       onChange={(e) => setPreferredDate(e.target.value)}
@@ -253,6 +260,7 @@ export const BookDemoModal: React.FC<BookDemoModalProps> = ({ isOpen, onClose })
                 </label>
                 <textarea
                   id="demo-message"
+                  maxLength={1000}
                   rows={3}
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
@@ -271,13 +279,15 @@ export const BookDemoModal: React.FC<BookDemoModalProps> = ({ isOpen, onClose })
                 </button>
                 <button
                   type="submit"
-                  className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#7870B5] hover:bg-[#867EC4] border border-[#A29BDA]/40 text-white text-xs font-medium transition-colors shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#A29BDA]"
+                  disabled={sending}
+                  className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#7870B5] hover:bg-[#867EC4] border border-[#A29BDA]/40 text-white text-xs font-medium transition-colors disabled:opacity-60 shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#A29BDA]"
                 >
-                  <span>Request Demo</span>
+                  <span>{sending ? 'Sending…' : 'Request Demo'}</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </div>
             </form>
+            )}
           </motion.div>
         </div>
       )}

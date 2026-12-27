@@ -111,4 +111,15 @@ const notification = (n) => ({
   id: id(n), title: n.title, message: n.message, type: n.type, link: n.link, isRead: n.isRead, createdAt: n.createdAt,
 });
 
-module.exports = { user, member, account, category, transaction, budget, goal, notification };
+/** A Book a Demo request, for the admin page. */
+const demoRequest = (r) => ({
+  id: id(r),
+  name: r.name,
+  email: r.email,
+  company: r.company || '',
+  preferredDate: r.preferredDate ? toDay(r.preferredDate) : null,
+  message: r.message || '',
+  sentAt: r.createdAt,
+});
+
+module.exports = { user, member, demoRequest, account, category, transaction, budget, goal, notification };

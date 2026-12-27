@@ -79,6 +79,20 @@ const memberQuery = z.object({
   page: z.coerce.number().int().min(1).max(100000).default(1),
 });
 
+const pageQuery = z.object({ page: z.coerce.number().int().min(1).max(100000).default(1) });
+
+const demoRequest = z.object({
+  name: text('Name', 80),
+  email,
+  company: optionalText(120),
+  // One day of slack covers visitors whose calendar is behind the server's.
+  preferredDate: blankToUndefined(day.refine((d) => {
+    const ahead = daysBetween(parseDay(toDay(new Date())), d);
+    return ahead >= -1 && ahead <= 366;
+  }, 'Choose a date within the next year.')),
+  message: optionalText(1000),
+});
+
 module.exports = {
   CURRENCIES,
   DATE_FORMATS,
@@ -118,6 +132,8 @@ module.exports = {
   transactionUpdate: transaction.partial(),
   transactionQuery,
   memberQuery,
+  pageQuery,
+  demoRequest,
   budget: z.object({
     categoryId: objectId('a category'),
     limit: wholeTarget,

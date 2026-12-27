@@ -13,6 +13,8 @@ import type {
   Budget,
   Category,
   Dashboard,
+  DemoRequest,
+  DemoRequestPage,
   Goal,
   MemberPage,
   Notification,
@@ -161,9 +163,18 @@ export const useMembers = (filters: { search: string; sort: string }) =>
     staleTime: 0 // opening the page always shows the newest sign-ups
   });
 
+export const useDemoRequests = () =>
+  useInfiniteQuery({
+    queryKey: ['admin', 'demo-requests'],
+    queryFn: ({ pageParam, signal }) => api.get<DemoRequestPage>(`/admin/demo-requests?page=${pageParam}`, signal),
+    initialPageParam: 1,
+    getNextPageParam: (last) => (last.hasMore ? last.page + 1 : undefined),
+    staleTime: 0
+  });
+
 /* ----------------------------------------------------------------- writes */
 
-type Key = 'accounts' | 'categories' | 'transactions' | 'budgets' | 'goals' | 'reports' | 'notifications';
+type Key = 'admin' | 'accounts' | 'categories' | 'transactions' | 'budgets' | 'goals' | 'reports' | 'notifications';
 
 /** Runs a change, then refreshes everything that depends on it. */
 const useWrite = <V, R>(run: (input: V) => Promise<R>, refresh: Key[]) => {
@@ -240,6 +251,8 @@ export const useRemoveContribution = () =>
     ({ goalId, id }: { goalId: string; id: string }) => api.delete<{ goal: Goal }>(`/goals/${goalId}/contributions/${id}`),
     GOALS
   );
+
+export const useDeleteDemoRequest = () => useWrite((r: DemoRequest) => api.delete(`/admin/demo-requests/${r.id}`), ['admin']);
 
 export const useReadNotification = () =>
   useWrite((id: string | 'all') => api.put(id === 'all' ? '/notifications/read-all' : `/notifications/${id}/read`), [

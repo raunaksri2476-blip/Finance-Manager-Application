@@ -38,6 +38,24 @@ export interface MemberPage {
   hasMore: boolean;
 }
 
+/** Sent by a visitor with the Book a Demo form. */
+export interface DemoRequest {
+  id: string;
+  name: string;
+  email: string;
+  company: string;
+  preferredDate: string | null;
+  message: string;
+  sentAt: string;
+}
+
+export interface DemoRequestPage {
+  requests: DemoRequest[];
+  total: number;
+  page: number;
+  hasMore: boolean;
+}
+
 export const ACCOUNT_TYPES = [
   'Bank Account',
   'Savings Account',

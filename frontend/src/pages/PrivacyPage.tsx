@@ -47,6 +47,10 @@ export const PrivacyPage: React.FC = () => {
               financial entries you choose to track (accounts, balances, transactions, budgets, and
               savings goals).
             </p>
+            <p>
+              If you send the Book a Demo form, we store the name, email address, organisation, preferred
+              date and message you enter. You do not need an account for this.
+            </p>
           </section>
 
           <section className="space-y-2">
@@ -57,6 +61,10 @@ export const PrivacyPage: React.FC = () => {
               reports. Your email address is also used to send login codes, password resets and
               security notices through an email delivery service, which receives your address and
               the message but none of your financial records. VYNQRO does not sell your personal financial records to third parties.
+            </p>
+            <p>
+              Demo requests are used only to reply to you and arrange the demo. Only the operator of VYNQRO
+              can read them, and they are kept until the operator deletes them.
             </p>
           </section>
 

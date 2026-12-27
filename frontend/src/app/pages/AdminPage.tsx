@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { Search, Users } from 'lucide-react';
 import { formatMoment, timeAgo } from '../lib/format';
-import { useMembers, useUser } from '../lib/queries';
+import { useDemoRequests, useMembers, useUser } from '../lib/queries';
 import { useDebounced } from '../lib/useDebounced';
+import { DemoRequests } from '../parts/DemoRequests';
 import { Button, Card, EmptyState, ErrorState, PageHeader, Segmented, SkeletonRows } from '../ui';
 
 const SORTS = [{ value: 'joined', label: 'Newest' }, { value: 'login', label: 'Last login' }];
@@ -23,7 +24,7 @@ const Moment: React.FC<{ label: string; at: string | null }> = ({ label, at }) =
   </div>
 );
 
-const AdminPage: React.FC = () => {
+const UserList: React.FC = () => {
   const me = useUser();
   const [text, setText] = useState('');
   const [sort, setSort] = useState('joined');
@@ -38,7 +39,6 @@ const AdminPage: React.FC = () => {
 
   return (
     <>
-      <PageHeader title="Users" subtitle="Everyone who has a VYNQRO account. Only you can see this page." />
       <Card order={1} className="mb-4">
         <dl className="flex flex-wrap gap-x-12 gap-y-5">
           {counts.map(([label, value]) => (
@@ -86,6 +86,22 @@ const AdminPage: React.FC = () => {
         </div>
       </Card>
       <p className="mt-4 text-[12.5px] text-low">Times are on your own clock. The site started recording logins on 28 December 2026, so earlier ones do not appear.</p>
+    </>
+  );
+};
+
+const AdminPage: React.FC = () => {
+  const [view, setView] = useState('users');
+  const waiting = useDemoRequests().data?.pages[0].total;
+  const views = [{ value: 'users', label: 'Users' }, { value: 'demos', label: waiting ? `Demo requests (${waiting})` : 'Demo requests' }];
+  return (
+    <>
+      <PageHeader
+        title="Users"
+        subtitle={`${view === 'users' ? 'Everyone who has a VYNQRO account.' : 'People who sent the Book a Demo form on your landing page.'} Only you can see this page.`}
+      />
+      <Segmented label="Show" value={view} onChange={setView} options={views} className="mb-4 max-sm:flex" />
+      {view === 'users' ? <UserList /> : <DemoRequests />}
     </>
   );
 };
