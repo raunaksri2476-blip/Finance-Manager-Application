@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { X, Calendar, AlertCircle, ArrowRight } from 'lucide-react';
 import { VynqroLogoMark } from '../Brand/Logo';
+import { SUPPORT_EMAIL } from '../../config/contact';
 
 interface BookDemoModalProps {
   isOpen: boolean;
@@ -146,14 +147,21 @@ export const BookDemoModal: React.FC<BookDemoModalProps> = ({ isOpen, onClose })
                       className="underline text-[#F4F5F7] hover:text-white"
                     >
                       create an account
-                    </Link>{' '}
-                    or reach us at{' '}
-                    <a
-                      href="mailto:support@vynqro.app"
-                      className="underline text-[#F4F5F7] hover:text-white"
-                    >
-                      support@vynqro.app
-                    </a>
+                    </Link>
+                    {SUPPORT_EMAIL ? (
+                      <>
+                        {' '}
+                        or reach us at{' '}
+                        <a
+                          href={`mailto:${SUPPORT_EMAIL}`}
+                          className="underline text-[#F4F5F7] hover:text-white"
+                        >
+                          {SUPPORT_EMAIL}
+                        </a>
+                      </>
+                    ) : (
+                      ' to try VYNQRO now'
+                    )}
                     .
                   </p>
                 </div>

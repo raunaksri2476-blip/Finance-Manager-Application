@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
 import { VynqroLogoMark } from '../Brand/Logo';
+import { SUPPORT_EMAIL } from '../../config/contact';
 import { EASE_OUT } from './motion';
 
 interface LandingFooterProps {
@@ -30,9 +31,11 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({ onNavigate, onBook
               Personal wealth management, composed with care. Accounts, budgets, goals and insight in
               one private workspace.
             </p>
-            <a href="mailto:support@vynqro.app" className={linkCls}>
-              support@vynqro.app
-            </a>
+            {SUPPORT_EMAIL && (
+              <a href={`mailto:${SUPPORT_EMAIL}`} className={linkCls}>
+                {SUPPORT_EMAIL}
+              </a>
+            )}
           </div>
 
           <nav aria-label="Product" className="md:col-span-2 space-y-4">
@@ -67,11 +70,13 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({ onNavigate, onBook
                   FAQ
                 </button>
               </li>
-              <li>
-                <a href="mailto:support@vynqro.app" className={linkCls}>
-                  Contact
-                </a>
-              </li>
+              {SUPPORT_EMAIL && (
+                <li>
+                  <a href={`mailto:${SUPPORT_EMAIL}`} className={linkCls}>
+                    Contact
+                  </a>
+                </li>
+              )}
             </ul>
           </nav>
 

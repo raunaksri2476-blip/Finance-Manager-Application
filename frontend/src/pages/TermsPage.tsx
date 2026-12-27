@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { VynqroLogoMark } from '../components/Brand/Logo';
+import { SUPPORT_EMAIL } from '../config/contact';
 
 export const TermsPage: React.FC = () => {
   return (
@@ -75,11 +76,19 @@ export const TermsPage: React.FC = () => {
           <section className="space-y-2">
             <h2 className="text-base font-medium text-[#F4F5F7]">5. Contact</h2>
             <p>
-              Questions regarding these terms may be sent to{' '}
-              <a href="mailto:support@vynqro.app" className="text-[#F4F5F7] underline">
-                support@vynqro.app
-              </a>
-              .
+              {SUPPORT_EMAIL ? (
+                <>
+                  Questions regarding these terms may be sent to{' '}
+                  <a href={`mailto:${SUPPORT_EMAIL}`} className="text-[#F4F5F7] underline">
+                    {SUPPORT_EMAIL}
+                  </a>
+                  .
+                </>
+              ) : (
+                <>
+                  A contact address for questions regarding these terms will be published here.
+                </>
+              )}
             </p>
           </section>
         </div>

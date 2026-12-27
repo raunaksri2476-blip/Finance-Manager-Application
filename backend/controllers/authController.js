@@ -166,7 +166,7 @@ const verifyEmail = async (req, res) => {
 
 const forgotPassword = async (req, res) => {
   if (isProduction && !isEmailConfigured()) {
-    throw new AppError(503, 'Password reset emails are not available yet. Please contact support.', { code: 'EMAIL_NOT_CONFIGURED' });
+    throw new AppError(503, 'Password reset emails are not available yet.', { code: 'EMAIL_NOT_CONFIGURED' });
   }
   const { email } = req.data;
   const base = getAppUrl(req);

@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { VynqroLogoMark } from '../components/Brand/Logo';
+import { SUPPORT_EMAIL } from '../config/contact';
 
 export const PrivacyPage: React.FC = () => {
   return (
@@ -83,11 +84,20 @@ export const PrivacyPage: React.FC = () => {
           <section className="space-y-2">
             <h2 className="text-base font-medium text-[#F4F5F7]">5. Contact</h2>
             <p>
-              For privacy questions or data removal requests, contact{' '}
-              <a href="mailto:support@vynqro.app" className="text-[#F4F5F7] underline">
-                support@vynqro.app
-              </a>
-              .
+              {SUPPORT_EMAIL ? (
+                <>
+                  For privacy questions or data removal requests, contact{' '}
+                  <a href={`mailto:${SUPPORT_EMAIL}`} className="text-[#F4F5F7] underline">
+                    {SUPPORT_EMAIL}
+                  </a>
+                  .
+                </>
+              ) : (
+                <>
+                  A contact address for privacy questions will be published here. You can delete your account
+                  and all of its data yourself in Settings at any time.
+                </>
+              )}
             </p>
           </section>
         </div>
