@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { X, Calendar, AlertCircle, ArrowRight } from 'lucide-react';
-import { VynqroLogoMark } from '../Layout/Sidebar';
+import { VynqroLogoMark } from '../Brand/Logo';
 
 interface BookDemoModalProps {
   isOpen: boolean;

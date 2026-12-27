@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion, useMotionValueEvent, useReducedMotion, useScroll } from 'framer-motion';
 import { Menu, X, ArrowUpRight } from 'lucide-react';
-import { VynqroLogoMark } from '../Layout/Sidebar';
+import { VynqroLogoMark } from '../Brand/Logo';
 import { EASE_OUT } from './motion';
 
 export const NAV_ITEMS = [

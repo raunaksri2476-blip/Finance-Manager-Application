@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
-import { VynqroLogoMark } from '../components/Layout/Sidebar';
+import { VynqroLogoMark } from '../components/Brand/Logo';
 
 export const TermsPage: React.FC = () => {
   return (

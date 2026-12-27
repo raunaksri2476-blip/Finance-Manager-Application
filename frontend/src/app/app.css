@@ -1,0 +1,180 @@
+/* Styles of the signed-in application and the sign-in screens. */
+:root {
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.app-root {
+  font-family: 'Inter', -apple-system, 'Segoe UI', sans-serif;
+  letter-spacing: -0.006em;
+  color: #f4f5f7;
+  background-color: #08090b;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+/* One quiet violet light behind the page. A static gradient costs nothing to scroll over. */
+.app-ambient {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(60rem 32rem at 78% -12rem, rgba(124, 111, 240, 0.13), transparent 70%),
+    radial-gradient(44rem 28rem at 8% 108%, rgba(124, 111, 240, 0.055), transparent 70%);
+}
+
+.app-card {
+  position: relative;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.032), rgba(255, 255, 255, 0.012)), #0d0e12;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.045);
+}
+.app-card-hero {
+  background:
+    radial-gradient(36rem 16rem at 88% -20%, rgba(139, 127, 240, 0.17), transparent 70%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.012)),
+    #0d0e12;
+}
+.app-card-link {
+  transition: transform 260ms var(--ease), border-color 200ms ease, background-color 200ms ease;
+}
+@media (hover: hover) {
+  .app-card-link:hover {
+    transform: translate3d(0, -2px, 0);
+    border-color: rgba(255, 255, 255, 0.14);
+  }
+}
+
+/* Its own layout island: while it changes width, nothing outside is measured again. */
+.app-sidebar {
+  contain: layout paint;
+  transition: width 280ms var(--ease);
+}
+
+/* Floating surfaces are opaque: they open over moving content and must not cost a blur. */
+.app-popover {
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: #15171c;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 24px 60px -16px rgba(0, 0, 0, 0.8);
+}
+
+/* Instant feedback: the press is visible within one frame, the release eases out. */
+.app-press {
+  transition:
+    transform 220ms var(--ease),
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease,
+    opacity 160ms ease;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.app-press:active:not(:disabled) {
+  transform: scale(0.97);
+  transition-duration: 60ms;
+}
+
+.app-root :focus-visible,
+.app-layer :focus-visible {
+  outline: 2px solid rgba(155, 143, 247, 0.9);
+  outline-offset: 2px;
+}
+
+.app-input {
+  width: 100%;
+  height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: #111318;
+  color: #f4f5f7;
+  font-size: 16px; /* below 16px iOS zooms the page when a field gets focus */
+  transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
+}
+@media (min-width: 768px) {
+  .app-input { font-size: 14px; }
+}
+textarea.app-input {
+  height: auto;
+  padding: 11px 14px;
+  resize: none;
+}
+.app-input::placeholder { color: #6b7280; }
+.app-input:hover:not(:disabled) { border-color: rgba(255, 255, 255, 0.16); }
+.app-input:focus,
+.app-input[aria-expanded='true'] {
+  outline: none !important;
+  border-color: rgba(139, 127, 240, 0.75);
+  box-shadow: 0 0 0 3px rgba(139, 127, 240, 0.16);
+}
+.app-input[aria-invalid='true'] { border-color: rgba(248, 113, 113, 0.65); }
+.app-input:disabled { opacity: 0.55; cursor: not-allowed; }
+
+/* Content reveal: once, short, and in reading order through --i. */
+@keyframes app-rise {
+  from { opacity: 0; transform: translate3d(0, 10px, 0); }
+}
+.app-rise {
+  animation: app-rise 420ms var(--ease) backwards;
+  animation-delay: calc(var(--i, 0) * 45ms);
+}
+@keyframes app-fade {
+  from { opacity: 0; }
+}
+.app-fade { animation: app-fade 220ms ease-out backwards; }
+
+@keyframes app-pulse {
+  50% { opacity: 0.45; }
+}
+.app-skeleton {
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.06);
+  animation: app-pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes app-spin {
+  to { transform: rotate(360deg); }
+}
+.app-spinner {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  animation: app-spin 700ms linear infinite;
+}
+
+/* Charts: bars grow from the baseline, lines are uncovered from the left. */
+@keyframes app-grow-y {
+  from { transform: scaleY(0); }
+}
+.app-bar {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: app-grow-y 520ms var(--ease) backwards;
+  animation-delay: calc(var(--i, 0) * 16ms);
+}
+@keyframes app-uncover {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+.app-uncover { animation: app-uncover 800ms var(--ease) backwards; }
+
+/* Refreshed data dims for a moment instead of disappearing. */
+.app-stale { opacity: 0.55; transition: opacity 160ms ease; }
+.app-fresh { opacity: 1; transition: opacity 160ms ease; }
+
+.app-num { font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+
+.app-scroll-x { overflow-x: auto; scrollbar-width: none; }
+.app-scroll-x::-webkit-scrollbar { display: none; }
+
+@media print {
+  .app-chrome, .app-no-print { display: none !important; }
+  .app-main { padding: 0 !important; }
+  .app-root, .app-card { background: #fff !important; color: #111 !important; box-shadow: none !important; }
+  .app-root * { color: #111 !important; }
+  .app-card { border-color: #ccc !important; break-inside: avoid; }
+}

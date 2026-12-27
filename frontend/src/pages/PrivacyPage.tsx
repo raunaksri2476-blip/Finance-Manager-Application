@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
-import { VynqroLogoMark } from '../components/Layout/Sidebar';
+import { VynqroLogoMark } from '../components/Brand/Logo';
 
 export const PrivacyPage: React.FC = () => {
   return (
@@ -60,10 +60,10 @@ export const PrivacyPage: React.FC = () => {
           <section className="space-y-2">
             <h2 className="text-base font-medium text-[#F4F5F7]">3. Storage & Access Controls</h2>
             <p>
-              Application data is stored using Supabase PostgreSQL with Row Level Security (RLS)
-              policies scoping financial records to your authenticated user ID, supplemented by local
-              browser storage for offline responsiveness. Private application routes require
-              authentication and are separated from public pages.
+              Application data is stored in a MongoDB database, and every request is limited to the
+              records that belong to your signed-in account. Passwords are stored only as salted
+              hashes, and your session is kept in a cookie that page scripts cannot read. Private
+              application routes require authentication and are separated from public pages.
             </p>
           </section>
 
@@ -71,7 +71,8 @@ export const PrivacyPage: React.FC = () => {
             <h2 className="text-base font-medium text-[#F4F5F7]">4. Your Controls</h2>
             <p>
               You can edit or delete accounts, transactions, budgets, and goals directly inside your
-              VYNQRO workspace at any time, or sign out to end your browser session.
+              VYNQRO workspace at any time, sign out to end your browser session, or permanently delete
+              your account and all of its data from Settings.
             </p>
           </section>
 

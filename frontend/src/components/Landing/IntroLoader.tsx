@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { VynqroLogoMark } from '../Layout/Sidebar';
+import { VynqroLogoMark } from '../Brand/Logo';
 
 const SESSION_KEY = 'vq-intro-seen';
 const LETTERS = 'VYNQRO'.split('');

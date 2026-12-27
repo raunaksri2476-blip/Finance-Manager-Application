@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
-import { VynqroLogoMark } from '../Layout/Sidebar';
+import { VynqroLogoMark } from '../Brand/Logo';
 import { EASE_OUT } from './motion';
 
 interface LandingFooterProps {

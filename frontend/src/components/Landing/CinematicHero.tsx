@@ -8,7 +8,7 @@ import {
   useTransform
 } from 'framer-motion';
 import { ArrowRight, LineChart, PieChart, PiggyBank, ShieldCheck, Target, Wallet } from 'lucide-react';
-import { VynqroLogoMark } from '../Layout/Sidebar';
+import { VynqroLogoMark } from '../Brand/Logo';
 import { EASE_OUT, fadeUp, useSmoothProgress } from './motion';
 import { RevealHeading } from './primitives';
 
