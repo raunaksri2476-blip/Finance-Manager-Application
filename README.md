@@ -47,7 +47,8 @@ cd frontend && npm run build  # type check and production build
 | --- | --- |
 | `MONGODB_URI` | Required. An existing MongoDB replica set works too. |
 | `DATA_ENCRYPTION_KEY` | Recommended, at least 32 random characters. Encrypts the keys of two-step login. Without it the API uses a random key that it keeps in the database. Never change it once it is set. |
-| `RESEND_API_KEY`, `EMAIL_FROM` | Optional. Turns on codes by email at sign-up and login, password reset, email confirmation and security notices. `EMAIL_FROM` must use a domain that is verified in Resend, such as `VYNQRO <no-reply@your-domain.com>`. |
+| `GMAIL_USER`, `GMAIL_APP_PASSWORD` | Optional. Sends all emails from a Gmail account, without a domain: codes at sign-up and login, password reset, email confirmation and security notices. The password is a [Google app password](https://myaccount.google.com/apppasswords), not the one for the account. |
+| `RESEND_API_KEY`, `EMAIL_FROM` | Optional. The same through Resend, for a site with its own domain. Used instead of Gmail when both are set. `EMAIL_FROM` must use a domain that is verified in Resend, such as `VYNQRO <no-reply@your-domain.com>`. |
 | `ADMIN_USER_IDS` | Optional. Who may open the Users page: the `_id` of each admin from the `users` collection, comma separated. Without it nobody can. |
 | `APP_URL` | Optional. The public address, if you use your own domain. |
 

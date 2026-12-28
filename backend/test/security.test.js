@@ -68,13 +68,15 @@ describe('injection and malicious input', () => {
     assert.equal((await c.post('/accounts', 'name=x', { 'content-type': 'application/x-www-form-urlencoded' })).status, 415);
   });
 
-  test('the server calls exactly one outside address, and never one from a request', () => {
+  test('the server calls only its two email providers, and never one from a request', () => {
     const root = path.join(__dirname, '..');
     const files = ['config', 'controllers', 'middleware', 'models', 'routes', 'services', 'utils'].flatMap((dir) =>
       fs.readdirSync(path.join(root, dir)).map((f) => path.join(root, dir, f))
     );
     const calls = files.flatMap((f) => fs.readFileSync(f, 'utf8').match(/\b(fetch|https?\.(get|request)|axios\w*)\(.*/g) || []);
     assert.deepEqual(calls, ["fetch('https://api.resend.com/emails', {"]);
+    const hosts = files.flatMap((f) => fs.readFileSync(f, 'utf8').match(/\bhost: .*/g) || []);
+    assert.deepEqual(hosts, ["host: 'smtp.gmail.com',"]);
   });
 });
 

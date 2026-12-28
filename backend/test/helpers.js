@@ -1,5 +1,5 @@
 process.env.NODE_ENV = 'test';
-for (const name of ['DATA_ENCRYPTION_KEY', 'RESEND_API_KEY', 'EMAIL_FROM', 'CORS_ORIGINS', 'VERCEL']) delete process.env[name];
+for (const name of ['DATA_ENCRYPTION_KEY', 'RESEND_API_KEY', 'EMAIL_FROM', 'GMAIL_USER', 'GMAIL_APP_PASSWORD', 'CORS_ORIGINS', 'VERCEL']) delete process.env[name];
 
 const mongoose = require('mongoose');
 

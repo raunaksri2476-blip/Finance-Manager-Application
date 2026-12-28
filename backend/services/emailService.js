@@ -1,7 +1,19 @@
+const nodemailer = require('nodemailer');
 const { isProduction } = require('../config/env');
 
-/** Email is sent through Resend when RESEND_API_KEY and EMAIL_FROM are set. */
-const isEmailConfigured = () => Boolean(process.env.RESEND_API_KEY && process.env.EMAIL_FROM);
+const TIMEOUT_MS = 8000;
+
+/** Resend, for a site with its own domain: RESEND_API_KEY and EMAIL_FROM. */
+const usesResend = () => Boolean(process.env.RESEND_API_KEY && process.env.EMAIL_FROM);
+
+/** A Gmail account, free and without a domain: GMAIL_USER and GMAIL_APP_PASSWORD. Google shows the password with spaces. */
+const getGmail = () => {
+  const user = (process.env.GMAIL_USER || '').trim();
+  const pass = (process.env.GMAIL_APP_PASSWORD || '').replace(/\s/g, '');
+  return user && pass ? { user, pass } : null;
+};
+
+const isEmailConfigured = () => usesResend() || Boolean(getGmail());
 
 const escape = (text) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
@@ -19,20 +31,49 @@ const toHtml = (text, { code, button } = {}) => {
   return `<!doctype html><html lang="en"><body style="margin:0;padding:32px 16px;background:#f3f3f6;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#ffffff;border-radius:16px"><tr><td style="padding:32px"><p style="margin:0 0 24px;font-size:17px;font-weight:700;letter-spacing:1px;color:#14161c">VYNQRO</p>${paragraphs.join('')}</td></tr></table><p style="margin:20px 0 0;font-size:12px;line-height:18px;color:#7a7f8c">Sent by VYNQRO because of activity on your account.</p></td></tr></table></body></html>`;
 };
 
+const sendWithResend = async ({ to, subject, text, html }) => {
+  // This and Gmail are the only addresses this server ever calls. It never follows a redirect elsewhere.
+  const res = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ from: process.env.EMAIL_FROM, to: [to], subject, text, html }),
+    redirect: 'error',
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
+  if (!res.ok) throw new Error(`Email provider answered ${res.status}`);
+};
+
+const sendWithGmail = async ({ to, subject, text, html }) => {
+  const auth = getGmail();
+  const transport = nodemailer.createTransport({
+    host: 'smtp.gmail.com',
+    port: 465,
+    secure: true,
+    auth,
+    connectionTimeout: TIMEOUT_MS,
+    greetingTimeout: TIMEOUT_MS,
+    socketTimeout: TIMEOUT_MS,
+    disableFileAccess: true,
+    disableUrlAccess: true,
+  });
+  try {
+    // Addresses as objects are used as they are, so one can never turn into several.
+    await transport.sendMail({ from: { name: 'VYNQRO', address: auth.user }, to: { name: '', address: to }, subject, text, html });
+  } catch (err) {
+    // Gmail's own words can contain the address. The code is enough: EAUTH means a wrong app password.
+    throw new Error(`Gmail refused the email (${err.code || 'unknown'}${err.responseCode ? ` ${err.responseCode}` : ''})`);
+  } finally {
+    transport.close();
+  }
+};
+
 const send = async (to, subject, text, look) => {
   if (!isEmailConfigured()) {
     if (!isProduction) console.log(`Email for local development, "${subject}":\n${text}`);
     return;
   }
-  // The only address this server ever calls, and it never follows a redirect elsewhere.
-  const res = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from: process.env.EMAIL_FROM, to: [to], subject, text, html: toHtml(text, look) }),
-    redirect: 'error',
-    signal: AbortSignal.timeout(8000),
-  });
-  if (!res.ok) throw new Error(`Email provider answered ${res.status}`);
+  const message = { to, subject, text, html: toHtml(text, look) };
+  await (usesResend() ? sendWithResend(message) : sendWithGmail(message));
 };
 
 const sendPasswordReset = (to, link) =>
